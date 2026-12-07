@@ -1,6 +1,6 @@
 "use client";
 
-import { ComponentRef, ElementRef, useEffect, useRef, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 
 import { db } from "@/lib/db/client";
 import { Doc } from "@/lib/db/types";
@@ -12,7 +12,7 @@ import TextareaAutosize from "react-textarea-autosize";
 import { IconPicker } from "./icon-picker";
 import { ImageIcon, Smile, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { EditorFont, useEditorFont } from "@/hooks/useEditorFont";
+import { EditorFont } from "@/hooks/useEditorFont";
 import { fontFamilies } from "@/lib/editorFont";
 
 interface ToolbarProps {

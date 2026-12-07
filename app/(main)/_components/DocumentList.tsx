@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useServerQuery } from "@/hooks/useServerQuery";
 import { useParams, useRouter } from "next/navigation";
 
