@@ -232,6 +232,41 @@ check(
     f"delete HTTP {status}, object still present: {still_there}",
 )
 
+# --- profile role escalation --------------------------------------------
+status, body = call(
+    "PATCH",
+    f"/rest/v1/profiles?id=eq.{id_b}",
+    token=token_b,
+    body={"role": "admin"},
+    headers={"Prefer": "return=representation"},
+)
+check(
+    "B cannot promote themselves to admin",
+    status >= 400 or body in ([], None),
+    f"HTTP {status}, rows={body}",
+)
+
+status, body = call(
+    "GET",
+    f"/rest/v1/profiles?select=role&id=eq.{id_b}",
+    token=token_b,
+)
+role = body[0].get("role") if isinstance(body, list) and body else None
+check("B's role is still member", role == "member", f"role={role!r}")
+
+status, body = call(
+    "PATCH",
+    f"/rest/v1/profiles?id=eq.{id_b}",
+    token=token_b,
+    body={"display_name": "B renamed"},
+    headers={"Prefer": "return=representation"},
+)
+check(
+    "B can still edit their own display name",
+    status in (200, 204) and isinstance(body, list) and len(body) == 1,
+    f"HTTP {status}, rows={body}",
+)
+
 # --- anon ----------------------------------------------------------------
 status, body = call("GET", f"/rest/v1/documents?select=id&id=eq.{doc_a}")
 check(
