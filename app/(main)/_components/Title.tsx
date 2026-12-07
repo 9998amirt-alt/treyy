@@ -28,15 +28,33 @@ export const Title = ({ initialData }: TitleProps) => {
   };
 
   const disabledInput = () => {
+    flush();
     setIsEditing(false);
+  };
+
+  // One write per pause, with the latest value: firing a server action on every
+  // keystroke let an older response land last and overwrite the newer title.
+  const pendingTitle = useRef<string | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flush = () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const next = pendingTitle.current;
+    pendingTitle.current = null;
+    if (next === null) return;
+    const title = next.trim() || "Untitled";
+    if (title === initialData.title) return;
+    void update({ id: initialData._id, title });
   };
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     setTitle(event.target.value);
-    update({
-      id: initialData._id,
-      title: event.target.value.trim() || "Untitled",
-    });
+    pendingTitle.current = event.target.value;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(flush, 500);
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
