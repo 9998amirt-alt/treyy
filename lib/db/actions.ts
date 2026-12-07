@@ -1,7 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
 import { requireUser } from "@/lib/db/session";
 import {
   DOCUMENT_COLUMNS,
@@ -21,12 +19,6 @@ import {
   updateArgs,
   userSettingsArgs,
 } from "@/lib/db/validation";
-
-const DOCUMENTS_PATH = "/documents";
-
-function revalidateDocuments() {
-  revalidatePath(DOCUMENTS_PATH, "layout");
-}
 
 /** Convex `documents.getSidebar`. */
 export async function getSidebar(args: {
@@ -78,7 +70,6 @@ export async function create(args: {
     .single();
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   return data.id as string;
 }
@@ -141,7 +132,6 @@ export async function archive(args: { id: string }): Promise<Document> {
     .select(DOCUMENT_COLUMNS);
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   const updated = (data as DocumentRow[]).find((row) => row.id === args.id);
   return toDocument(updated ?? (existing as DocumentRow));
@@ -194,7 +184,6 @@ export async function restore(args: { id: string }): Promise<Document> {
     .single();
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   return toDocument(data as DocumentRow);
 }
@@ -221,7 +210,6 @@ export async function remove(args: { id: string }): Promise<boolean> {
     .eq("user_id", userId);
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   return true;
 }
@@ -237,7 +225,6 @@ export async function removeAll(): Promise<boolean> {
     .eq("is_archived", true);
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   return true;
 }
@@ -368,7 +355,6 @@ export async function update(
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Document not found");
 
-  revalidateDocuments();
 
   return toDocument(data as DocumentRow);
 }
@@ -389,7 +375,6 @@ export async function removeIcon(args: { id: string }): Promise<Document> {
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Document not found");
 
-  revalidateDocuments();
 
   return toDocument(data as DocumentRow);
 }
@@ -410,7 +395,6 @@ export async function removeCoverImage(args: { id: string }): Promise<Document> 
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Document not found");
 
-  revalidateDocuments();
 
   return toDocument(data as DocumentRow);
 }
@@ -464,7 +448,6 @@ export async function reorder(args: {
     ),
   );
 
-  revalidateDocuments();
 
   return true;
 }
@@ -493,7 +476,6 @@ export async function toggleFavorite(args: { id: string }): Promise<Document> {
     .single();
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   return toDocument(data as DocumentRow);
 }
@@ -553,7 +535,6 @@ export async function duplicate(args: { id: string }): Promise<string> {
     .single();
 
   if (error) throw new Error(error.message);
-  revalidateDocuments();
 
   return data.id as string;
 }

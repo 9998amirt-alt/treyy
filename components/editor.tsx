@@ -79,7 +79,7 @@ const Editor = ({
   const { resolvedTheme } = useTheme();
 
   const coverImage = useCoverImage();
-  const wordCount = useWordCount();
+  const setWordCount = useWordCount((store) => store.setWordCount);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const trackedUrlsRef = useRef<Set<string>>(new Set());
@@ -145,8 +145,8 @@ const Editor = ({
 
       return true;
     });
-    wordCount.setWordCount(count);
-  }, [editor, wordCount]);
+    setWordCount(count);
+  }, [editor, setWordCount]);
 
   useEffect(() => {
     if (editor) {
