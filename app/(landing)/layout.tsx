@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
 import { Navbar } from "./_components/Navbar";
 
 const LandingLayout = ({ children }: { children: React.ReactNode }) => {

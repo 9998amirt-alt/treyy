@@ -1,37 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { File } from "lucide-react";
-import { useQuery } from "convex/react";
-import { useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
+import { useEffect } from "react";
 
-import {
-  Command,
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { useIsClient } from "@/hooks/useIsClient";
 import { useSearch } from "@/hooks/useSearch";
-import { api } from "@/convex/_generated/api";
-import { DialogTitle } from "./ui/dialog";
 
+const SearchDialog = dynamic(() => import("@/components/search-dialog"), {
+  ssr: false,
+});
+
+/**
+ * Just the Ctrl+K hotkey. The palette (and its chunk) is loaded the first time
+ * someone opens it.
+ */
 export const SearchCommand = () => {
-  const { user } = useUser();
-  const router = useRouter();
-  const documents = useQuery(api.documents.getSearch);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
 
   const toggle = useSearch((store) => store.toggle);
   const isOpen = useSearch((store) => store.isOpen);
   const onClose = useSearch((store) => store.onClose);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -45,51 +33,9 @@ export const SearchCommand = () => {
     return () => document.removeEventListener("keydown", down);
   }, [toggle]);
 
-  const onSelect = (id: string) => {
-    router.push(`/documents/${id}`);
-    onClose();
-  };
-
-  if (!isMounted) {
+  if (!isMounted || !isOpen) {
     return null;
   }
 
-  return (
-    <CommandDialog open={isOpen} onOpenChange={onClose}>
-      <DialogTitle hidden>Search Documents</DialogTitle>
-      <Command
-        loop
-        filter={(value, search) => {
-          const [documentTitle = ""] = value.split("|");
-          if (documentTitle.toLowerCase().includes(search.toLowerCase()))
-            return 1;
-          return 0;
-        }}
-      >
-        <CommandInput placeholder={`Search ${user?.fullName}'s Zotion..`} />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-          <CommandGroup heading="Documents" className="pb-1">
-            {documents?.map((document) => (
-              <CommandItem
-                key={document._id}
-                value={`${document.title}|${document._id}`}
-                title={document.title}
-                onSelect={() => onSelect(document._id)}
-              >
-                {document.icon ? (
-                  <p className="mr-2 text-[1.125rem] leading-0">
-                    {document.icon}
-                  </p>
-                ) : (
-                  <File className="mr-2 h-4 w-4" />
-                )}
-                <span>{document.title}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
-    </CommandDialog>
-  );
+  return <SearchDialog onClose={onClose} />;
 };

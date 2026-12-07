@@ -8,11 +8,10 @@ import { Button } from "./ui/button";
 import { EllipsisVertical, ImageIcon, X } from "lucide-react";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { useFocusMode } from "@/hooks/useFocusMode";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
-import { Id } from "@/convex/_generated/dataModel";
-import { useEdgeStore } from "@/lib/edgestore";
+import { Id } from "@/lib/db/types";
+import { deleteFile } from "@/lib/storage";
 import { Skeleton } from "./ui/skeleton";
 import { Spinner } from "./spinner";
 import {
@@ -28,14 +27,13 @@ interface CoverImageProps {
 }
 
 export const Cover = ({ url, preview }: CoverImageProps) => {
-  const { edgestore } = useEdgeStore();
   const [isRemoving, setIsRemoving] = useState(false);
 
   const params = useParams();
   const coverImage = useCoverImage();
   const { focusMode } = useFocusMode({ enabled: !preview });
 
-  const removeCoverImage = useMutation(api.documents.removeCoverImage);
+  const removeCoverImage = db.documents.removeCoverImage;
 
   const canHover = useMediaQuery("(hover: hover) and (pointer: fine)");
 
@@ -46,7 +44,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
         id: params.documentId as Id<"documents">,
       });
       if (url && url.startsWith("http")) {
-        await edgestore.publicFiles.delete({ url });
+        await deleteFile(url);
       }
     } catch (err) {
       console.error("Failed to remove cover image:", err);
@@ -80,7 +78,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
             variant="outline"
             size="sm"
           >
-            <ImageIcon className="h-4 w-4" />
+            <ImageIcon className="size-4" />
             Change cover
           </Button>
           <Button
@@ -94,7 +92,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
               <Spinner size="sm" />
             ) : (
               <>
-                <X className="h-4 w-4" />
+                <X className="size-4" />
                 Remove
               </>
             )}
@@ -111,11 +109,11 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" alignOffset={7} sideOffset={5}>
               <DropdownMenuItem onClick={() => coverImage.onReplace(url)}>
-                <ImageIcon className="h-4 w-4" />
+                <ImageIcon className="size-4" />
                 Change cover
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onRemove} disabled={isRemoving}>
-                <X className="h-4 w-4" />
+                <X className="size-4" />
                 Remove
               </DropdownMenuItem>
             </DropdownMenuContent>

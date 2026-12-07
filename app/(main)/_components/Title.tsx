@@ -3,10 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/convex/_generated/api";
-import { Doc } from "@/convex/_generated/dataModel";
-import { useMutation } from "convex/react";
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { updateDocumentTitle } from "@/lib/db/browser-write";
+import { notifyDbChange } from "@/lib/db/events";
+import { Doc } from "@/lib/db/types";
+import { ChangeEvent, useRef, useState } from "react";
 
 interface TitleProps {
   initialData: Doc<"documents">;
@@ -14,7 +14,6 @@ interface TitleProps {
 
 export const Title = ({ initialData }: TitleProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const update = useMutation(api.documents.update);
 
   const [title, setTitle] = useState(initialData.title || "Untitled");
   const [isEditing, setIsEditing] = useState(false);
@@ -29,15 +28,35 @@ export const Title = ({ initialData }: TitleProps) => {
   };
 
   const disabledInput = () => {
+    flush();
     setIsEditing(false);
+  };
+
+  // One write per pause, with the latest value: firing a server action on every
+  // keystroke let an older response land last and overwrite the newer title.
+  const pendingTitle = useRef<string | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flush = () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const next = pendingTitle.current;
+    pendingTitle.current = null;
+    if (next === null) return;
+    const title = next.trim() || "Untitled";
+    if (title === initialData.title) return;
+    updateDocumentTitle(initialData._id, title)
+      .then(() => notifyDbChange())
+      .catch((e) => console.error("Renaming the page failed:", e));
   };
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     setTitle(event.target.value);
-    update({
-      id: initialData._id,
-      title: event.target.value.trim() || "Untitled",
-    });
+    pendingTitle.current = event.target.value;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(flush, 500);
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -57,7 +76,7 @@ export const Title = ({ initialData }: TitleProps) => {
           onChange={onChange}
           onKeyDown={onKeyDown}
           value={title}
-          className="h-7 px-2 focus-visible:ring-transparent lg:min-w-120"
+          className="h-8 px-2 lg:min-w-120"
         />
       ) : (
         <Button
@@ -75,5 +94,5 @@ export const Title = ({ initialData }: TitleProps) => {
 };
 
 Title.Skeleton = function TitleSkeleton() {
-  return <Skeleton className="h-6 w-20 rounded-md" />;
+  return <Skeleton className="h-8 w-20" />;
 };

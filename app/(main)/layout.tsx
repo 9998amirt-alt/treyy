@@ -1,29 +1,17 @@
-"use client";
-
-import { useEffect } from "react";
-import { Spinner } from "@/components/spinner";
-import { useConvexAuth } from "convex/react";
 import { redirect } from "next/navigation";
+
 import Navigation from "./_components/Navigation";
 import { SearchCommand } from "@/components/search-command";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const MainLayout = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+const MainLayout = async ({ children }: { children: React.ReactNode }) => {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  useEffect(() => {
-    import("@/components/editor");
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="dark:bg-dark flex h-full items-center justify-center">
-        <Spinner size="md" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return redirect("/");
+  if (!user) {
+    redirect("/");
   }
 
   return (

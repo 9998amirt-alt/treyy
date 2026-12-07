@@ -1,6 +1,7 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import { useLocalStorage } from "usehooks-ts";
+
+import { db } from "@/lib/db/client";
+import { useUserSettings } from "@/hooks/useUserSettings";
 
 export type EditorFont = "default" | "Lora" | "JetBrains Mono";
 
@@ -14,11 +15,8 @@ export const useEditorFont = ({ enabled = true }: UseEditorFontOptions) => {
     "default",
   );
 
-  const settings = useQuery(
-    api.userSettings.getUserSettings,
-    enabled ? {} : "skip",
-  );
-  const updateSettings = useMutation(api.userSettings.updateUserSettings);
+  const { data: settings } = useUserSettings(enabled);
+  const updateSettings = db.userSettings.updateUserSettings;
   const isFontLoading = enabled && settings === undefined;
 
   const editorFont: EditorFont =

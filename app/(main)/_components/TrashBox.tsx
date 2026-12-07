@@ -4,10 +4,10 @@ import { ActionTooltip } from "@/components/action-tooltip";
 import { ConfirmModal } from "@/components/modals/ConfirmModal";
 import { Spinner } from "@/components/spinner";
 import { Input } from "@/components/ui/input";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { getDocumentUrls, useEdgeStore } from "@/lib/edgestore";
-import { useMutation, useQuery } from "convex/react";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
+import { deleteFiles, getDocumentUrls } from "@/lib/storage";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { Coffee, Search, Trash, Trash2, Undo } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,12 +17,11 @@ export const TrashBox = () => {
   const router = useRouter();
   const params = useParams();
 
-  const { edgestore } = useEdgeStore();
 
-  const documents = useQuery(api.documents.getTrash);
-  const restore = useMutation(api.documents.restore);
-  const remove = useMutation(api.documents.remove);
-  const removeAll = useMutation(api.documents.removeAll);
+  const { data: documents } = useServerQuery(() => db.documents.getTrash(), []);
+  const restore = db.documents.restore;
+  const remove = db.documents.remove;
+  const removeAll = db.documents.removeAll;
 
   const [search, setSearch] = useState("");
 
@@ -48,16 +47,14 @@ export const TrashBox = () => {
     });
   };
 
-  const deleteFromEdgeStore = async (urls: string[]) => {
-    await Promise.allSettled(
-      urls.map((url) => edgestore.publicFiles.delete({ url })),
-    );
+  const deleteStoredFiles = async (urls: string[]) => {
+    await deleteFiles(urls);
   };
 
   const onRemove = (documentId: Id<"documents">) => {
     const document = documents?.find((d) => d._id === documentId);
     if (document) {
-      deleteFromEdgeStore(getDocumentUrls(document));
+      deleteStoredFiles(getDocumentUrls(document));
     }
 
     const promise = remove({ id: documentId });
@@ -76,7 +73,7 @@ export const TrashBox = () => {
   const onEmptyTrash = () => {
     if (documents) {
       const allUrls = documents.flatMap(getDocumentUrls);
-      deleteFromEdgeStore(allUrls);
+      deleteStoredFiles(allUrls);
     }
 
     const promise = removeAll();
@@ -112,7 +109,7 @@ export const TrashBox = () => {
   return (
     <section className="text-sm">
       <div className="flex items-center gap-x-1 p-2">
-        <Search className="h-4 w-4" />
+        <Search className="size-4" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -126,9 +123,9 @@ export const TrashBox = () => {
               <ActionTooltip label="Empty trash">
                 <div
                   role="button"
-                  className="rounded-sm p-2 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                  className="rounded-sm p-2 hover:bg-accent"
                 >
-                  <Trash2 className="size-4 text-rose-500" />
+                  <Trash2 className="size-4 text-destructive" />
                 </div>
               </ActionTooltip>
             </div>
@@ -163,20 +160,20 @@ export const TrashBox = () => {
                 <ActionTooltip label="Restore page">
                   <button
                     onClick={(e) => onRestore(e, document._id)}
-                    className="rounded-sm p-2 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                    className="rounded-sm p-2 hover:bg-accent"
                     aria-label="Restore Document"
                   >
-                    <Undo className="text-muted-foreground h-4 w-4" />
+                    <Undo className="text-muted-foreground size-4" />
                   </button>
                 </ActionTooltip>
                 <ConfirmModal onConfirm={() => onRemove(document._id)}>
                   <div>
                     <ActionTooltip label="Delete forever">
                       <button
-                        className="rounded-sm p-2 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                        className="rounded-sm p-2 hover:bg-accent"
                         aria-label="Delete Permanently"
                       >
-                        <Trash className="text-muted-foreground h-4 w-4" />
+                        <Trash className="text-muted-foreground size-4" />
                       </button>
                     </ActionTooltip>
                   </div>

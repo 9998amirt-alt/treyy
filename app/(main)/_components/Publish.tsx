@@ -1,6 +1,6 @@
 "use client";
 
-import { Doc } from "@/convex/_generated/dataModel";
+import { Doc } from "@/lib/db/types";
 
 import {
   Popover,
@@ -8,12 +8,11 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { useOrigin } from "@/hooks/useOrigin";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, Divide, Globe } from "lucide-react";
+import { Check, Copy, Globe } from "lucide-react";
 
 interface PublishProps {
   initialData: Doc<"documents">;
@@ -21,10 +20,11 @@ interface PublishProps {
 
 export const Publish = ({ initialData }: PublishProps) => {
   const origin = useOrigin();
-  const update = useMutation(api.documents.update);
+  const update = db.documents.update;
 
   const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const url = `${origin}/preview/${initialData._id}`;
 
@@ -68,7 +68,7 @@ export const Publish = ({ initialData }: PublishProps) => {
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           size="sm"
@@ -77,18 +77,18 @@ export const Publish = ({ initialData }: PublishProps) => {
           title={initialData.isPublished ? "Published" : ""}
         >
           {initialData.isPublished ? (
-            <Globe className="h-4 w-4 text-sky-500" />
+            <Globe className="size-4 text-primary" />
           ) : (
             <span className="text-sm">Publish</span>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72" align="end" alignOffset={8} forceMount>
+      <PopoverContent className="w-72" align="end" alignOffset={8}>
         {initialData.isPublished ? (
           <div className="space-y-4">
             <div className="flex items-center gap-x-2">
-              <Globe className="h-4 w-4 animate-pulse text-sky-500" />
-              <p className="text-xs font-medium text-sky-500">
+              <Globe className="size-4 animate-pulse text-primary" />
+              <p className="text-xs font-medium text-primary">
                 This note is live on the web.
               </p>
             </div>
@@ -104,9 +104,9 @@ export const Publish = ({ initialData }: PublishProps) => {
                 className="h-8 rounded-l-none"
               >
                 {copied ? (
-                  <Check className="h-4 w-4" />
+                  <Check className="size-4" />
                 ) : (
-                  <Copy className="h-4 w-4" />
+                  <Copy className="size-4" />
                 )}
               </Button>
             </div>
@@ -121,7 +121,7 @@ export const Publish = ({ initialData }: PublishProps) => {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center">
-            <Globe className="text-muted-foreground mb-2 h-8 w-8" />
+            <Globe className="text-muted-foreground mb-2 size-8" />
             <p>Published this note</p>
             <span className="text-muted-foreground mb-4 text-xs">
               Share your work with others

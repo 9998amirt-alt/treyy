@@ -13,7 +13,7 @@ export function ToasterProvider() {
         classNames: {
           toast:
             resolvedTheme === "dark"
-              ? "bg-[#171717]! text-white!"
+              ? "bg-foreground! text-background!"
               : "bg-white!",
         },
       }}

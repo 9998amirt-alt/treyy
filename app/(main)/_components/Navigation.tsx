@@ -1,17 +1,21 @@
 "use client";
 
-import React, { ComponentRef, useEffect, useRef, useState } from "react";
+import React, {
+  ComponentRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useMediaQuery } from "usehooks-ts";
-import { useMutation } from "convex/react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import { api } from "@/convex/_generated/api";
+import { useSidebarLists } from "@/hooks/useSidebarLists";
 import { DocumentList } from "./DocumentList";
 import { Item } from "./Item";
 import { UserItem } from "./UserItem";
 
-import { toast } from "sonner";
 import {
   ChevronsLeft,
   MenuIcon,
@@ -35,12 +39,12 @@ import { ScrollableList } from "@/components/scrollable-list";
 import { FavoritesList } from "./FavoritesList";
 import { ActionTooltip } from "@/components/action-tooltip";
 import { useFocusMode } from "@/hooks/useFocusMode";
+import { useCreateDocument } from "@/hooks/useCreateDocument";
 import NavDrawer from "./NavDrawer";
 import RecentList from "./RecentList";
 
 const Navigation = () => {
   const params = useParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -52,7 +56,8 @@ const Navigation = () => {
   const { focusMode, setFocusMode } = useFocusMode();
   const prevFocusMode = useRef(focusMode);
 
-  const create = useMutation(api.documents.create);
+  const { data: sidebar } = useSidebarLists();
+  const handleCreate = useCreateDocument();
 
   const isResizingRef = useRef(false);
   const sidebarRef = useRef<ComponentRef<"aside">>(null);
@@ -62,6 +67,41 @@ const Navigation = () => {
   const [isCollapsed, setIsCollapsed] = useState(isMobile);
 
   const [isNavbarHovered, setIsNavbarHovered] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
+
+  const resetWidth = useCallback(() => {
+    if (sidebarRef.current && navbarRef.current) {
+      setIsCollapsed(false);
+      setIsResetting(true);
+      setTimeout(() => {
+        if (sidebarRef.current && navbarRef.current) {
+          sidebarRef.current.style.width = isMobile ? "100%" : "240px";
+          navbarRef.current.style.removeProperty("width");
+          navbarRef.current.style.setProperty(
+            "width",
+            isMobile ? "0" : "calc(100% - 240px)",
+          );
+          navbarRef.current.style.setProperty(
+            "left",
+            isMobile ? "100%" : "240px",
+          );
+        }
+      }, 0);
+      setTimeout(() => setIsResetting(false), 300);
+    }
+  }, [isMobile]);
+
+  const collapse = useCallback(() => {
+    if (sidebarRef.current && navbarRef.current) {
+      setIsCollapsed(true);
+      setIsResetting(true);
+
+      sidebarRef.current.style.width = "0";
+      navbarRef.current.style.setProperty("width", "100%");
+      navbarRef.current.style.setProperty("left", "0");
+      setTimeout(() => setIsResetting(false), 300);
+    }
+  }, []);
 
   // sidebar effects
   useEffect(() => {
@@ -70,13 +110,13 @@ const Navigation = () => {
     } else {
       resetWidth();
     }
-  }, [isMobile]);
+  }, [isMobile, collapse, resetWidth]);
 
   useEffect(() => {
     if (isMobile) {
       collapse();
     }
-  }, [pathname, isMobile]);
+  }, [pathname, isMobile, collapse]);
 
   // focus mode effects
   useEffect(() => {
@@ -91,7 +131,7 @@ const Navigation = () => {
     }
 
     prevFocusMode.current = focusMode;
-  }, [params.documentId, focusMode, isMobile, isCollapsed]);
+  }, [params.documentId, focusMode, isMobile, isCollapsed, collapse, resetWidth]);
 
   useEffect(() => {
     if (!navbarRef.current) return;
@@ -123,7 +163,7 @@ const Navigation = () => {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isCollapsed]);
+  }, [isCollapsed, resetWidth, collapse]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -135,7 +175,7 @@ const Navigation = () => {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [focusMode]);
+  }, [focusMode, setFocusMode]);
 
   const handleMouseDown = (
     event: React.MouseEvent<HTMLDivElement, MouseEvent>,
@@ -144,6 +184,7 @@ const Navigation = () => {
     event.stopPropagation();
 
     isResizingRef.current = true;
+    setIsResizing(true);
     document.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("mouseup", handleMouseUp);
   };
@@ -167,55 +208,12 @@ const Navigation = () => {
 
   const handleMouseUp = () => {
     isResizingRef.current = false;
+    setIsResizing(false);
     document.removeEventListener("mousemove", handleMouseMove);
     document.removeEventListener("mouseup", handleMouseUp);
   };
 
-  const resetWidth = () => {
-    if (sidebarRef.current && navbarRef.current) {
-      setIsCollapsed(false);
-      setIsResetting(true);
-      setTimeout(() => {
-        if (sidebarRef.current && navbarRef.current) {
-          sidebarRef.current.style.width = isMobile ? "100%" : "240px";
-          navbarRef.current.style.removeProperty("width");
-          navbarRef.current.style.setProperty(
-            "width",
-            isMobile ? "0" : "calc(100%-240px)",
-          );
-          navbarRef.current.style.setProperty(
-            "left",
-            isMobile ? "100%" : "240px",
-          );
-        }
-      }, 0);
-      setTimeout(() => setIsResetting(false), 300);
-    }
-  };
 
-  const collapse = () => {
-    if (sidebarRef.current && navbarRef.current) {
-      setIsCollapsed(true);
-      setIsResetting(true);
-
-      sidebarRef.current.style.width = "0";
-      navbarRef.current.style.setProperty("width", "100%");
-      navbarRef.current.style.setProperty("left", "0");
-      setTimeout(() => setIsResetting(false), 300);
-    }
-  };
-
-  const handleCreate = () => {
-    const promise = create({ title: "Untitled" }).then((documentId) =>
-      router.push(`/documents/${documentId}`),
-    );
-
-    toast.promise(promise, {
-      loading: "Creating a new note....",
-      success: "New note created.",
-      error: "Failed to create a note.",
-    });
-  };
 
   return (
     <>
@@ -228,17 +226,17 @@ const Navigation = () => {
         )}
       >
         <ActionTooltip label="Close sidebar (Ctrl + \)">
-          <div
+          <button
+            type="button"
             onClick={collapse}
-            role="button"
             aria-label="Close sidebar"
             className={cn(
-              "text-muted-foreground absolute top-3 right-2 h-6 w-6 rounded-sm opacity-0 transition group-hover/sidebar:opacity-100 hover:bg-neutral-300 dark:hover:bg-neutral-600",
+              "text-muted-foreground absolute top-3 right-2 size-6 rounded-sm opacity-0 transition group-hover/sidebar:opacity-100 hover:bg-accent",
               isMobile && "opacity-100",
             )}
           >
-            <ChevronsLeft className="h-6 w-6" />
-          </div>
+            <ChevronsLeft className="size-6" />
+          </button>
         </ActionTooltip>
         <div>
           <UserItem />
@@ -254,14 +252,23 @@ const Navigation = () => {
         <div className="mt-4">
           <div>
             <ScrollableList>
-              <RecentList />
-              <FavoritesList />
+              <RecentList
+                data={sidebar?.recent}
+                isLoading={sidebar === undefined}
+              />
+              <FavoritesList
+                data={sidebar?.favorites}
+                isLoading={sidebar === undefined}
+              />
               <div>
-                <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-[13px] font-medium">
+                <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-xs font-medium">
                   <Notebook className="mr-1 size-3 shrink-0" />
                   Notes
                 </p>
-                <DocumentList />
+                <DocumentList
+                  data={sidebar?.notes}
+                  isLoading={sidebar === undefined}
+                />
               </div>
             </ScrollableList>
           </div>
@@ -293,8 +300,8 @@ const Navigation = () => {
         onMouseEnter={() => setIsNavbarHovered(true)}
         onMouseLeave={() => setIsNavbarHovered(false)}
         className={cn(
-          "absolute top-0 left-60 z-40 w-[calc(100%-240px)]",
-          !isResizingRef.current && "transition-all duration-300 ease-in-out",
+          "absolute top-0 left-60 z-40 w-[calc(100%_-_240px)]",
+          !isResizing && "transition-all duration-300 ease-in-out",
           isMobile && "left-0 w-full",
         )}
       >
@@ -311,8 +318,13 @@ const Navigation = () => {
           >
             {isCollapsed && (
               <ActionTooltip label="Open sidebar (Ctrl + \)">
-                <button onClick={resetWidth}>
-                  <MenuIcon className="text-muted-foreground h-6 w-6" />
+                <button
+                  type="button"
+                  onClick={resetWidth}
+                  aria-label="Open sidebar"
+                  className="flex size-11 items-center justify-center"
+                >
+                  <MenuIcon className="text-muted-foreground size-6" />
                 </button>
               </ActionTooltip>
             )}

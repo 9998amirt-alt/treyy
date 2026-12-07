@@ -1,15 +1,33 @@
-import { api } from "@/convex/_generated/api";
-import { useQuery } from "convex/react";
+import { db } from "@/lib/db/client";
+import { Doc } from "@/lib/db/types";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { Item } from "./Item";
 import { FileClock, FileIcon } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 
-export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
+interface RecentListProps {
+  navDrawer?: boolean;
+  /** Rows from the sidebar's single read; the list fetches only without it. */
+  data?: Doc<"documents">[];
+  isLoading?: boolean;
+}
+
+export default function RecentList({
+  navDrawer,
+  data,
+  isLoading,
+}: RecentListProps) {
   const params = useParams();
   const router = useRouter();
-  const documents = useQuery(api.documents.getRecentlyOpened);
+  const supplied = isLoading !== undefined;
+  const { data: queried } = useServerQuery(
+    () => db.documents.getRecentlyOpened(),
+    [],
+    !supplied,
+  );
+  const documents = supplied ? data : queried;
 
-  if (documents === undefined) {
+  if (isLoading || documents === undefined) {
     return (
       <>
         <Item.Skeleton level={0} />
@@ -22,7 +40,7 @@ export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
 
   return (
     <div>
-      <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-[13px] font-medium">
+      <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-xs font-medium">
         <FileClock className="mr-1 size-3 shrink-0" />
         Recently opened
       </p>
@@ -34,12 +52,13 @@ export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
             onClick={() => router.push(`/documents/${document._id}`)}
             label={document.title}
             icon={FileIcon}
-            documentIcon={document.icon}
+            documentIcon={document.icon ?? undefined}
             active={params.documentId === document._id}
             level={0}
-
             showDragHandle={false}
             navDrawer={navDrawer}
+            createdAt={document._creationTime}
+            updatedAt={document.updatedAt}
           />
         </div>
       ))}

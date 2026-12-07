@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useState } from "react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { useParams, useRouter } from "next/navigation";
 
 import {
@@ -26,8 +26,8 @@ import {
 } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 
-import { api } from "@/convex/_generated/api";
-import { Doc, Id } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Doc, Id } from "@/lib/db/types";
 
 import { Item } from "./Item";
 
@@ -48,7 +48,10 @@ interface SortableItemProps {
 interface DocumentListProps {
   parentDocumentId?: Id<"documents">;
   level?: number;
+  /** When the sidebar already holds these rows, render them as-is. */
   data?: Doc<"documents">[];
+  /** True while the supplying sidebar is still loading. */
+  isLoading?: boolean;
   navDrawer?: boolean;
 }
 
@@ -88,7 +91,7 @@ const SortableItem = ({
         onClick={() => onRedirect(document._id)}
         label={document.title}
         icon={FileIcon}
-        documentIcon={document.icon}
+        documentIcon={document.icon ?? undefined}
         active={activeId === document._id}
         level={level}
         onExpand={() => onExpand(document._id)}
@@ -96,6 +99,8 @@ const SortableItem = ({
         isFavorite={document.isFavorite}
         onFavorite={() => onFavorite?.(document._id)}
         navDrawer={navDrawer}
+        createdAt={document._creationTime}
+        updatedAt={document.updatedAt}
       />
       {expanded && (
         <DocumentList
@@ -111,32 +116,38 @@ const SortableItem = ({
 export const DocumentList = ({
   parentDocumentId,
   level = 0,
+  data,
+  isLoading,
   navDrawer,
 }: DocumentListProps) => {
   const params = useParams();
   const router = useRouter();
 
-  const reorder = useMutation(api.documents.reorder);
-  const toggleFavorite = useMutation(api.documents.toggleFavorite);
+  const reorder = db.documents.reorder;
+  const toggleFavorite = db.documents.toggleFavorite;
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [isDragging, setIsDragging] = useState(false);
-  const [orderedDocuments, setOrderedDocuments] = useState<Doc<"documents">[]>(
-    [],
+  // Drag order only applies while the server list it was built from is the
+  // same array; a refetch drops it and the stored order wins again.
+  const [dragOrder, setDragOrder] = useState<{
+    base: Doc<"documents">[] | undefined;
+    list: Doc<"documents">[];
+  } | null>(null);
+
+  // The top-level list is handed down by the sidebar; nested lists fetch
+  // their own level when a page is expanded.
+  const supplied = isLoading !== undefined;
+  const { data: queried } = useServerQuery(
+    () => db.documents.getSidebar({ parentDocument: parentDocumentId ?? null }),
+    [parentDocumentId],
+    !supplied,
   );
+  const documents = supplied ? data : queried;
 
-  const documents = useQuery(api.documents.getSidebar, {
-    parentDocument: parentDocumentId,
-  });
-
-  useEffect(() => {
-    if (isDragging) {
-      return;
-    }
-    if (documents) {
-      setOrderedDocuments(documents);
-    }
-  }, [documents]);
+  const orderedDocuments =
+    dragOrder && dragOrder.base === documents
+      ? dragOrder.list
+      : (documents ?? []);
 
   const onExpand = (documentId: string) => {
     setExpanded((prevExpanded) => ({
@@ -157,27 +168,26 @@ export const DocumentList = ({
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
-    setIsDragging(false);
+    document.body.classList.remove("cursor-grabbing");
 
     const { active, over } = event;
 
-    if (!over) return;
+    if (!over || active.id === over.id) return;
 
-    if (active.id !== over.id) {
-      const oldIndex = orderedDocuments.findIndex(
-        (doc) => doc._id === active.id,
-      );
-      const newIndex = orderedDocuments.findIndex((doc) => doc._id === over.id);
+    const oldIndex = orderedDocuments.findIndex((doc) => doc._id === active.id);
+    const newIndex = orderedDocuments.findIndex((doc) => doc._id === over.id);
 
-      if (oldIndex !== -1 && newIndex !== -1) {
-        setOrderedDocuments((prev) => arrayMove(prev, oldIndex, newIndex));
-        reorder({
-          id: active.id as Id<"documents">,
-          parentDocument: parentDocumentId,
-          newOrder: newIndex,
-        });
-      }
-    }
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    setDragOrder({
+      base: documents,
+      list: arrayMove(orderedDocuments, oldIndex, newIndex),
+    });
+    reorder({
+      id: active.id as Id<"documents">,
+      parentDocument: parentDocumentId,
+      newOrder: newIndex,
+    });
   };
 
   const onToggleFavorite = (id: Id<"documents">) => {
@@ -193,7 +203,7 @@ export const DocumentList = ({
     router.push(`/documents/${documentId}`);
   };
 
-  if (documents === undefined) {
+  if (supplied ? isLoading : documents === undefined) {
     return (
       <>
         <Item.Skeleton level={level} />
@@ -209,25 +219,22 @@ export const DocumentList = ({
 
   return (
     <div className="w-full">
-      {orderedDocuments.length === 0 && level !== 0 && (
+      {orderedDocuments.length === 0 && (
         <p
-          style={{ paddingLeft: level ? `${level * 12 + 25}px` : undefined }}
+          style={{ paddingLeft: `${level * 12 + 25}px` }}
           className="text-muted-foreground/80 py-1 text-sm font-medium"
         >
-          No pages inside
+          {level === 0 ? "No pages yet" : "No pages inside"}
         </p>
       )}
 
       <DndContext
         sensors={sensors}
         onDragStart={() => {
-          setIsDragging(true);
+          setDragOrder({ base: documents, list: documents ?? [] });
           document.body.classList.add("cursor-grabbing");
         }}
-        onDragEnd={(event) => {
-          document.body.classList.remove("cursor-grabbing");
-          handleDragEnd(event);
-        }}
+        onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis, restrictToParentElement]}
         collisionDetection={closestCorners}
       >

@@ -10,12 +10,14 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { SingleImageDropzone } from "@/components/single-image-dropzone";
-import { useEffect, useState } from "react";
-import { useEdgeStore } from "@/lib/edgestore";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { useCallback, useEffect, useState } from "react";
+import { setDocumentCover } from "@/lib/db/storage-actions";
+import { updateDocumentCoverImage } from "@/lib/db/browser-write";
+import { notifyDbChange } from "@/lib/db/events";
+import { deleteFile } from "@/lib/storage";
+import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
-import { Id } from "@/convex/_generated/dataModel";
+import { Id } from "@/lib/db/types";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -48,11 +50,49 @@ export const CoverImageModal = () => {
   const [file, setFile] = useState<File>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const update = useMutation(api.documents.update);
+  const update = db.documents.update;
   const coverImage = useCoverImage();
-  const { edgestore } = useEdgeStore();
 
   const [isDragging, setIsDragging] = useState(false);
+
+  const onClose = useCallback(() => {
+    setFile(undefined);
+    setIsSubmitting(false);
+    coverImage.onClose();
+  }, [coverImage]);
+
+  const onChange = useCallback(async (file?: File) => {
+    if (!file) return;
+
+    setIsSubmitting(true);
+    setFile(file);
+
+    const previousUrl = coverImage.url?.startsWith("http")
+      ? coverImage.url
+      : undefined;
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("documentId", String(params.documentId));
+      if (previousUrl) formData.append("previousUrl", previousUrl);
+
+      const { url } = await setDocumentCover(formData);
+      await updateDocumentCoverImage(String(params.documentId), url);
+      notifyDbChange();
+      onClose();
+    } catch (error) {
+      // Never leave the dialog spinning: report it and let them try again.
+      console.error("Cover upload failed:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not upload the cover image.",
+      );
+      setFile(undefined);
+      setIsSubmitting(false);
+    }
+  }, [coverImage.url, onClose, params.documentId]);
 
   useEffect(() => {
     if (!coverImage.isOpen) return;
@@ -93,40 +133,11 @@ export const CoverImageModal = () => {
       window.removeEventListener("dragleave", handleDragLeave);
       window.removeEventListener("drop", handleDrop);
     };
-  }, [coverImage.isOpen]);
-
-  const onClose = () => {
-    setFile(undefined);
-    setIsSubmitting(false);
-    coverImage.onClose();
-  };
-
-  const onChange = async (file?: File) => {
-    if (file) {
-      setIsSubmitting(true);
-      setFile(file);
-
-      const res = await edgestore.publicFiles.upload({
-        file,
-        options: {
-          replaceTargetUrl: coverImage.url?.startsWith("http")
-            ? coverImage.url
-            : undefined,
-        },
-      });
-
-      await update({
-        id: params.documentId as Id<"documents">,
-        coverImage: res.url,
-      });
-
-      onClose();
-    }
-  };
+  }, [coverImage.isOpen, onChange]);
 
   const onSelectColor = async (color: string) => {
     if (coverImage.url?.startsWith("http")) {
-      await edgestore.publicFiles.delete({ url: coverImage.url });
+      await deleteFile(coverImage.url);
     }
     await update({
       id: params.documentId as Id<"documents">,
@@ -135,8 +146,12 @@ export const CoverImageModal = () => {
     onClose();
   };
 
+  // Nothing is rendered while it is closed: the modal is mounted on every
+  // page, and its markup ("Change Cover Image") should not sit in every DOM.
+  if (!coverImage.isOpen) return null;
+
   return (
-    <Dialog open={coverImage.isOpen} onOpenChange={coverImage.onClose}>
+    <Dialog open onOpenChange={coverImage.onClose}>
       <DialogTitle>
         <span className="sr-only">Change Cover Image</span>
       </DialogTitle>

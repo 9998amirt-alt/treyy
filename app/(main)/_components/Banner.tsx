@@ -2,10 +2,10 @@
 
 import { ConfirmModal } from "@/components/modals/ConfirmModal";
 import { Button } from "@/components/ui/button";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { useMutation } from "convex/react";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
 interface BannerProps {
@@ -14,8 +14,9 @@ interface BannerProps {
 
 export const Banner = ({ documentId }: BannerProps) => {
   const router = useRouter();
-  const remove = useMutation(api.documents.remove);
-  const restore = useMutation(api.documents.restore);
+  const [restored, setRestored] = useState(false);
+  const remove = db.documents.remove;
+  const restore = db.documents.restore;
 
   const onRemove = () => {
     const promise = remove({ id: documentId });
@@ -30,7 +31,7 @@ export const Banner = ({ documentId }: BannerProps) => {
   };
 
   const onRestore = () => {
-    const promise = restore({ id: documentId });
+    const promise = restore({ id: documentId }).then(() => setRestored(true));
 
     toast.promise(promise, {
       loading: "Restoring note...",
@@ -39,8 +40,10 @@ export const Banner = ({ documentId }: BannerProps) => {
     });
   };
 
+  if (restored) return null;
+
   return (
-    <div className="flex w-full items-center justify-center gap-x-2 bg-rose-500 p-2 text-center text-sm text-white">
+    <div className="flex w-full items-center justify-center gap-x-2 bg-destructive p-2 text-center text-sm text-white">
       <p>
         This page is in the <span className="font-bold">Trash.</span>
       </p>
@@ -48,7 +51,7 @@ export const Banner = ({ documentId }: BannerProps) => {
         size="sm"
         onClick={onRestore}
         variant="outline"
-        className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-rose-500"
+        className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-destructive"
       >
         Restore page
       </Button>
@@ -56,7 +59,7 @@ export const Banner = ({ documentId }: BannerProps) => {
         <Button
           size="sm"
           variant="outline"
-          className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-rose-500"
+          className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-destructive"
         >
           Delete forever
         </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { EditorFont } from "@/hooks/useEditorFont";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { useWordCount } from "@/hooks/useWordCount";
@@ -14,11 +14,10 @@ import {
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import { useTheme } from "next-themes";
-import { useEdgeStore } from "@/lib/edgestore";
+import { deleteFile, uploadFile } from "@/lib/storage";
 import { codeBlockOptions } from "@blocknote/code-block";
 import "@blocknote/core/style.css";
 import "@blocknote/mantine/style.css";
-import { Doc } from "@/convex/_generated/dataModel";
 
 interface EditorProps {
   onChange: (value: string) => void;
@@ -77,20 +76,34 @@ const Editor = ({
   onEditorReady,
 }: EditorProps) => {
   const { resolvedTheme } = useTheme();
-  const { edgestore } = useEdgeStore();
 
   const coverImage = useCoverImage();
-  const wordCount = useWordCount();
+  const setWordCount = useWordCount((store) => store.setWordCount);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const trackedUrlsRef = useRef<Set<string>>(new Set());
 
   const handleUpload = async (file: File) => {
-    const res = await edgestore.publicFiles.upload({ file });
+    const res = await uploadFile(file);
     return res.url;
   };
 
-  const getWords = () => {
+
+  const editor: BlockNoteEditor = useCreateBlockNote({
+    initialContent: initialContent
+      ? (JSON.parse(initialContent) as PartialBlock[])
+      : undefined,
+    uploadFile: handleUpload,
+    schema,
+    tables: {
+      splitCells: true,
+      cellBackgroundColor: true,
+      cellTextColor: true,
+      headers: true,
+    },
+  });
+
+  const getWords = useCallback(() => {
     let count: number = 0;
     editor.forEachBlock((block) => {
       if (
@@ -131,22 +144,8 @@ const Editor = ({
 
       return true;
     });
-    wordCount.setWordCount(count);
-  };
-
-  const editor: BlockNoteEditor = useCreateBlockNote({
-    initialContent: initialContent
-      ? (JSON.parse(initialContent) as PartialBlock[])
-      : undefined,
-    uploadFile: handleUpload,
-    schema,
-    tables: {
-      splitCells: true,
-      cellBackgroundColor: true,
-      cellTextColor: true,
-      headers: true,
-    },
-  });
+    setWordCount(count);
+  }, [editor, setWordCount]);
 
   useEffect(() => {
     if (editor) {
@@ -156,7 +155,7 @@ const Editor = ({
     if (editor && onEditorReady) {
       onEditorReady(editor);
     }
-  }, [editor]);
+  }, [editor, getWords, onEditorReady]);
 
   const handleEditorChange = () => {
     const currentUrls = getMediaUrls(editor);
@@ -167,8 +166,8 @@ const Editor = ({
     );
 
     removedUrls.forEach((url) => {
-      edgestore.publicFiles.delete({ url }).catch((err) => {
-        console.warn("Failed to delete file in edgestore:", url, err);
+      deleteFile(url).catch((err) => {
+        console.warn("Failed to delete media file:", url, err);
       });
     });
     trackedUrlsRef.current = currentUrls;

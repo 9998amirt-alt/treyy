@@ -1,10 +1,11 @@
 "use client";
 
-import { ComponentRef, ElementRef, useEffect, useRef, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Doc } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { updateDocumentTitle } from "@/lib/db/browser-write";
+import { notifyDbChange } from "@/lib/db/events";
+import { Doc } from "@/lib/db/types";
 
 import { useCoverImage } from "@/hooks/useCoverImage";
 
@@ -13,7 +14,7 @@ import TextareaAutosize from "react-textarea-autosize";
 import { IconPicker } from "./icon-picker";
 import { ImageIcon, Smile, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { EditorFont, useEditorFont } from "@/hooks/useEditorFont";
+import { EditorFont } from "@/hooks/useEditorFont";
 import { fontFamilies } from "@/lib/editorFont";
 
 interface ToolbarProps {
@@ -26,41 +27,42 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
   const inputRef = useRef<ComponentRef<"textarea">>(null);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [value, setValue] = useState(initialData.title);
+  // null means "show the stored title"; a string is the in-progress edit.
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? initialData.title;
 
-  const update = useMutation(api.documents.update);
-  const removeIcon = useMutation(api.documents.removeIcon);
+  const update = db.documents.update;
+  const removeIcon = db.documents.removeIcon;
 
   const coverImage = useCoverImage();
 
   const disableInput = () => {
     setIsEditing(false);
-    if (value === "") {
-      setValue(initialData.title || "Untitled");
+    if (!value.trim()) {
+      setDraft(null);
     }
   };
 
   useEffect(() => {
-    if (!isEditing) {
-      setValue(initialData.title);
-    }
-  }, [initialData.title]);
+    if (draft === null) return;
 
-  useEffect(() => {
-    if (value === initialData.title) return;
+    const title = draft.trim() || "Untitled";
+    if (title === initialData.title) return;
 
     const timer = setTimeout(() => {
-      update({
-        id: initialData._id,
-        title: value.trim() || "Untitled",
-      });
+      // Same reason as the navbar title: a server action fired from a timer
+      // never reaches the server here, so the write goes through the browser
+      // client and then tells the mounted queries to reload.
+      updateDocumentTitle(initialData._id, title)
+        .then(() => notifyDbChange())
+        .catch((e) => console.error("Renaming the page failed:", e));
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [value, initialData._id, initialData.title, update]);
+  }, [draft, initialData._id, initialData.title, update]);
 
   const onInput = (value: string) => {
-    setValue(value);
+    setDraft(value);
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -101,11 +103,12 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
           </IconPicker>
           <Button
             onClick={onRemoveIcon}
-            className="text-muted-foreground dark:bg-dark dark:hover:bg-dark/80 rounded-full text-xs opacity-0 transition group-hover/icon:opacity-100"
+            aria-label="Remove icon"
+            className="text-muted-foreground dark:bg-dark dark:hover:bg-dark/80 rounded-full text-xs opacity-100 transition group-hover/icon:opacity-100 md:opacity-0"
             variant="outline"
             size="icon"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </Button>
         </div>
       )}
@@ -120,7 +123,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
           {initialData.icon}
         </p>
       )}
-      <div className="flex items-center gap-x-1 py-2 group-hover:opacity-100 md:opacity-0">
+      <div className="flex items-center gap-x-1 py-2 opacity-100 md:opacity-0 md:group-hover:opacity-100">
         {!initialData.icon && !preview && (
           <IconPicker asChild onChange={onIconSelect}>
             <Button
@@ -128,7 +131,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
               variant="outline"
               size="sm"
             >
-              <Smile className="mr-2 h-4 w-4" />
+              <Smile className="mr-2 size-4" />
               Add icon
             </Button>
           </IconPicker>
@@ -140,7 +143,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
             variant="outline"
             size="sm"
           >
-            <ImageIcon className="mr-2 h-4 w-4" />
+            <ImageIcon className="mr-2 size-4" />
             Add Cover
           </Button>
         )}
@@ -159,7 +162,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
         style={{ fontFamily: fontFamilies[editorFont as EditorFont] }}
         className={cn(
           "w-full resize-none bg-transparent font-bold wrap-break-word outline-hidden",
-          "text-[#3F3F3F] placeholder:text-gray-300 disabled:cursor-default dark:text-[#CFCFCF]",
+          "text-foreground placeholder:text-muted-foreground disabled:cursor-default dark:text-foreground",
           !isEditing && "cursor-pointer",
           initialData.smallText ? "text-4xl" : "text-5xl",
         )}

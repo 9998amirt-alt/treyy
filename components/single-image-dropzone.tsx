@@ -8,14 +8,14 @@ import { twMerge } from "tailwind-merge";
 import { Spinner } from "./spinner";
 
 const variants = {
-  base: "relative rounded-md flex justify-center items-center flex-col cursor-pointer min-h-[150px] min-w-[200px] border-2 border-dashed border-gray-400 dark:border-gray-300 transition-colors duration-200 ease-in-out",
+  base: "relative rounded-md flex justify-center items-center flex-col cursor-pointer min-h-[150px] min-w-[200px] border-2 border-dashed border-border transition-colors duration-200 ease-in-out",
   image:
-    "border-0 p-0 min-h-0 min-w-0 relative shadow-md bg-slate-200 dark:bg-slate-900 rounded-md",
+    "border-0 p-0 min-h-0 min-w-0 relative shadow-md bg-muted rounded-md",
   active: "border-2",
   disabled:
-    "bg-gray-200 border-gray-300 cursor-default pointer-events-none bg-opacity-30 dark:bg-gray-700",
+    "bg-muted border-border cursor-default pointer-events-none",
   accept: "border-2 border-blue-500 bg-blue-500 bg-opacity-10",
-  reject: "border-2 border-red-700 bg-red-700 bg-opacity-10",
+  reject: "border-2 border-destructive bg-destructive/10",
 };
 
 type InputProps = {
@@ -153,6 +153,7 @@ const SingleImageDropzone = React.forwardRef<HTMLInputElement, InputProps>(
 
           {imageUrl ? (
             // Image Preview
+            // eslint-disable-next-line @next/next/no-img-element -- local blob preview; next/image cannot optimise it
             <img
               className="h-full w-full rounded-md object-cover"
               src={imageUrl}
@@ -160,9 +161,9 @@ const SingleImageDropzone = React.forwardRef<HTMLInputElement, InputProps>(
             />
           ) : (
             // Upload Icon
-            <div className="flex flex-col items-center justify-center text-xs text-gray-400">
-              <UploadCloudIcon className="mb-2 h-7 w-7" />
-              <div className="text-gray-400">Click or drag to upload</div>
+            <div className="flex flex-col items-center justify-center text-xs text-muted-foreground">
+              <UploadCloudIcon className="mb-2 size-7" />
+              <div className="text-muted-foreground">Click or drag to upload</div>
             </div>
           )}
 
@@ -175,9 +176,9 @@ const SingleImageDropzone = React.forwardRef<HTMLInputElement, InputProps>(
                 void onChange?.(undefined);
               }}
             >
-              <div className="flex h-5 w-5 items-center justify-center rounded-md border border-solid border-gray-500 bg-white transition-all duration-300 hover:h-6 hover:w-6 dark:border-gray-400 dark:bg-black">
+              <div className="flex size-5 items-center justify-center rounded-md border border-solid border-border bg-background transition-all duration-300">
                 <X
-                  className="text-gray-500 dark:text-gray-400"
+                  className="text-muted-foreground"
                   width={16}
                   height={16}
                 />
@@ -206,7 +207,7 @@ const Button = React.forwardRef<
         // base
         "focus-visible:ring-ring inline-flex cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50",
         // color
-        "border border-gray-400 text-gray-400 shadow-sm hover:bg-gray-100 hover:text-gray-500 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700",
+        "border border-border text-muted-foreground shadow-sm hover:bg-accent dark:text-foreground",
         // size
         "h-6 rounded-md px-2 text-xs",
         className,

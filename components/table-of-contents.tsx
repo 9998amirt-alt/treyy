@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { BlockNoteEditor } from "@blocknote/core";
 import { cn } from "@/lib/utils";
 import {
@@ -143,7 +143,7 @@ export const TableOfContents = ({ editor }: TableOfContentsProps) => {
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
         >
-          <p className="text-muted-foreground mb-2 px-2 text-[10px] font-semibold tracking-widest uppercase">
+          <p className="text-muted-foreground mb-2 px-2 text-xs font-semibold tracking-widest uppercase">
             Page Navigation
           </p>
           <div className="max-h-[50vh] space-y-0.5 overflow-y-auto">

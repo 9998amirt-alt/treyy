@@ -1,20 +1,13 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import { useIsClient } from "@/hooks/useIsClient";
 
 export const useOrigin = () => {
-  const [mounted, setMounted] = useState(false);
+  const isClient = useIsClient();
 
-  const origin =
-    typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "";
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
+  if (!isClient) {
     return "";
   }
 
-  return origin;
+  return window.location.origin;
 };
