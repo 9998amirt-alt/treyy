@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db/client";
 import { Id } from "@/lib/db/types";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
 interface BannerProps {
@@ -13,6 +14,7 @@ interface BannerProps {
 
 export const Banner = ({ documentId }: BannerProps) => {
   const router = useRouter();
+  const [restored, setRestored] = useState(false);
   const remove = db.documents.remove;
   const restore = db.documents.restore;
 
@@ -29,7 +31,7 @@ export const Banner = ({ documentId }: BannerProps) => {
   };
 
   const onRestore = () => {
-    const promise = restore({ id: documentId });
+    const promise = restore({ id: documentId }).then(() => setRestored(true));
 
     toast.promise(promise, {
       loading: "Restoring note...",
@@ -37,6 +39,8 @@ export const Banner = ({ documentId }: BannerProps) => {
       error: "Failed to restore note.",
     });
   };
+
+  if (restored) return null;
 
   return (
     <div className="flex w-full items-center justify-center gap-x-2 bg-rose-500 p-2 text-center text-sm text-white">

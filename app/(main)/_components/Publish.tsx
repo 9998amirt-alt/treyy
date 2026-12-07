@@ -24,6 +24,7 @@ export const Publish = ({ initialData }: PublishProps) => {
 
   const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const url = `${origin}/preview/${initialData._id}`;
 
@@ -67,7 +68,7 @@ export const Publish = ({ initialData }: PublishProps) => {
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           size="sm"
@@ -82,7 +83,7 @@ export const Publish = ({ initialData }: PublishProps) => {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72" align="end" alignOffset={8} forceMount>
+      <PopoverContent className="w-72" align="end" alignOffset={8}>
         {initialData.isPublished ? (
           <div className="space-y-4">
             <div className="flex items-center gap-x-2">
