@@ -6,7 +6,6 @@ const PUBLIC_ROUTES = [
   /^\/sign-in/,
   /^\/sign-up/,
   /^\/preview(\/|$)/,
-  /^\/api\/edgestore/,
   /^\/auth(\/|$)/,
 ];
 
