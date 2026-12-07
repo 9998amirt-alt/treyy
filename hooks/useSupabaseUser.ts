@@ -1,83 +1,63 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useSessionUser } from "@/components/providers/user-provider";
+import { toSupabaseUser, type SupabaseUser } from "@/lib/supabase/user";
 
-export type SupabaseUser = {
-  id: string;
-  email: string | null;
-  name: string | null;
-  avatarUrl: string | null;
-};
-
-type AuthUser = {
-  id: string;
-  email?: string | null;
-  user_metadata?: Record<string, unknown> | null;
-} | null;
-
-let current: SupabaseUser | null | undefined = undefined;
-let started = false;
-const listeners = new Set<() => void>();
-
-function publish(user: SupabaseUser | null | undefined) {
-  current = user;
-  listeners.forEach((listener) => listener());
-}
-
-function toUser(authUser: AuthUser): SupabaseUser | null {
-  if (!authUser) return null;
-
-  return {
-    id: authUser.id,
-    email: authUser.email ?? null,
-    name:
-      (authUser.user_metadata?.full_name as string | undefined) ??
-      (authUser.user_metadata?.name as string | undefined) ??
-      (authUser.email ? authUser.email.split("@")[0] : null),
-    avatarUrl: (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
-  };
-}
+export type { SupabaseUser };
 
 /**
- * The signed-in user for client components. One session read per tab, shared
- * by every caller: the sidebar, the search dialog and the empty state all ask
- * for it, and each used to hit the auth endpoint on its own.
+ * The signed-in user for client components.
+ *
+ * The session is resolved on the server and passed down by SessionUserProvider,
+ * so this is a plain context read and no Supabase client reaches the browser.
+ * Outside a provider it falls back to the browser client, imported lazily so
+ * routes that do not need it never download it.
  */
-function start() {
-  if (started) return;
-  started = true;
+export function useSupabaseUser() {
+  const provided = useSessionUser();
+  const [fallback, setFallback] = useState<SupabaseUser | null | undefined>(
+    undefined,
+  );
 
-  const supabase = createSupabaseBrowserClient();
+  useEffect(() => {
+    if (provided) return;
 
-  void supabase.auth
-    .getUser()
-    .then((result: { data: { user: AuthUser } }) =>
-      publish(toUser(result.data.user)),
+    let active = true;
+
+    void import("@/lib/supabase/client").then(
+      ({ createSupabaseBrowserClient }) => {
+        const supabase = createSupabaseBrowserClient();
+
+        void supabase.auth
+          .getUser()
+          .then((result: { data: { user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null } | null } }) => {
+            if (active) setFallback(toSupabaseUser(result.data.user));
+          });
+
+        supabase.auth.onAuthStateChange(
+          (
+            event: string,
+            session: {
+              user: {
+                id: string;
+                email?: string | null;
+                user_metadata?: Record<string, unknown> | null;
+              } | null;
+            } | null,
+          ) => {
+            if (event === "INITIAL_SESSION" || !active) return;
+            setFallback(toSupabaseUser(session?.user ?? null));
+          },
+        );
+      },
     );
 
-  supabase.auth.onAuthStateChange(
-    (event: string, session: { user: AuthUser } | null) => {
-      // The initial session is covered by the read above.
-      if (event === "INITIAL_SESSION") return;
-      publish(toUser(session?.user ?? null));
-    },
-  );
-}
+    return () => {
+      active = false;
+    };
+  }, [provided]);
 
-export function useSupabaseUser() {
-  const user = useSyncExternalStore(
-    (onChange) => {
-      start();
-      listeners.add(onChange);
-      return () => {
-        listeners.delete(onChange);
-      };
-    },
-    () => current,
-    () => undefined,
-  );
-
-  return { user };
+  return { user: provided ? provided.user : fallback };
 }
