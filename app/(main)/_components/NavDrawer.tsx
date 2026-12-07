@@ -21,12 +21,10 @@ import { FavoritesList } from "./FavoritesList";
 import { DocumentList } from "./DocumentList";
 import { Item } from "./Item";
 import { TrashBox } from "./TrashBox";
-import { toast } from "sonner";
-import { db } from "@/lib/db/client";
 import { useSidebarLists } from "@/hooks/useSidebarLists";
-import { useRouter } from "next/navigation";
 import { useSearch } from "@/hooks/useSearch";
 import { useSettings } from "@/hooks/useSettingsModal";
+import { useCreateDocument } from "@/hooks/useCreateDocument";
 import RecentList from "./RecentList";
 
 type NavDrawerProps = {
@@ -35,31 +33,18 @@ type NavDrawerProps = {
 };
 
 const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
-  const router = useRouter();
-
   const search = useSearch();
   const settings = useSettings();
 
   const [isEdgeHovered, setIsEdgeHovered] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const create = db.documents.create;
   const { data: sidebar } = useSidebarLists();
+  const handleCreate = useCreateDocument();
 
   const { isInnerPopoverOpen, setInnerPopoverOpen } = useNavDrawer();
   const open = isEdgeHovered || isDrawerOpen || isInnerPopoverOpen;
 
-  const handleCreate = () => {
-    const promise = create({ title: "Untitled" }).then((documentId) =>
-      router.push(`/documents/${documentId}`),
-    );
-
-    toast.promise(promise, {
-      loading: "Creating a new note....",
-      success: "New note created.",
-      error: "Failed to create a note.",
-    });
-  };
 
   return (
     <div>

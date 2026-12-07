@@ -11,10 +11,6 @@ const nextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: "https",
-        hostname: "files.edgestore.dev",
-      },
-      {
         // Supabase Storage signed URLs (private `documents` bucket).
         protocol: "https",
         hostname: "**.supabase.co",
