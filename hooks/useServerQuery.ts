@@ -14,6 +14,7 @@ import { onDbChange } from "@/lib/db/events";
 export function useServerQuery<T>(
   fetcher: () => Promise<T>,
   deps: unknown[] = [],
+  enabled = true,
 ) {
   const [state, setState] = useState<{ data: T | undefined; loading: boolean }>(
     { data: undefined, loading: true },
@@ -30,6 +31,8 @@ export function useServerQuery<T>(
   const reload = useCallback(() => setNonce((value) => value + 1), []);
 
   useEffect(() => {
+    if (!enabled) return;
+
     let alive = true;
 
     const load = async () => {
@@ -48,9 +51,16 @@ export function useServerQuery<T>(
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, nonce]);
+  }, [...deps, nonce, enabled]);
 
-  useEffect(() => onDbChange(reload), [reload]);
+  // Scoped events ("recent") are handled by the query that owns them.
+  useEffect(
+    () =>
+      onDbChange((scope) => {
+        if (scope === "all") reload();
+      }),
+    [reload],
+  );
 
   return { data: state.data, loading: state.loading, reload };
 }

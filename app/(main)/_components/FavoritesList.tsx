@@ -4,16 +4,33 @@ import { useState } from "react";
 import { useServerQuery } from "@/hooks/useServerQuery";
 import { useParams, useRouter } from "next/navigation";
 import { db } from "@/lib/db/client";
-import { Id } from "@/lib/db/types";
+import { Doc, Id } from "@/lib/db/types";
 import { Item } from "./Item";
 import { DocumentList } from "./DocumentList";
 import { FileIcon, Star } from "lucide-react";
 import { toast } from "sonner";
 
-export const FavoritesList = ({ navDrawer }: { navDrawer?: boolean }) => {
+interface FavoritesListProps {
+  navDrawer?: boolean;
+  /** Rows from the sidebar's single read; the list fetches only without it. */
+  data?: Doc<"documents">[];
+  isLoading?: boolean;
+}
+
+export const FavoritesList = ({
+  navDrawer,
+  data,
+  isLoading,
+}: FavoritesListProps) => {
   const params = useParams();
   const router = useRouter();
-  const { data: documents } = useServerQuery(() => db.documents.getFavorites(), []);
+  const supplied = isLoading !== undefined;
+  const { data: queried } = useServerQuery(
+    () => db.documents.getFavorites(),
+    [],
+    !supplied,
+  );
+  const documents = supplied ? data : queried;
   const toggleFavorite = db.documents.toggleFavorite;
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
@@ -30,7 +47,7 @@ export const FavoritesList = ({ navDrawer }: { navDrawer?: boolean }) => {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  if (documents === undefined) {
+  if (isLoading || documents === undefined) {
     return (
       <>
         <Item.Skeleton level={0} />
@@ -63,6 +80,8 @@ export const FavoritesList = ({ navDrawer }: { navDrawer?: boolean }) => {
             onFavorite={() => onToggleFavorite(document._id)}
             showDragHandle={false}
             navDrawer={navDrawer}
+            createdAt={document._creationTime}
+            updatedAt={document.updatedAt}
           />
           {expanded[document._id] && (
             <DocumentList

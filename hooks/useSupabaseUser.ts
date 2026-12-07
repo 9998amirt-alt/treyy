@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -11,52 +11,73 @@ export type SupabaseUser = {
   avatarUrl: string | null;
 };
 
+type AuthUser = {
+  id: string;
+  email?: string | null;
+  user_metadata?: Record<string, unknown> | null;
+} | null;
+
+let current: SupabaseUser | null | undefined = undefined;
+let started = false;
+const listeners = new Set<() => void>();
+
+function publish(user: SupabaseUser | null | undefined) {
+  current = user;
+  listeners.forEach((listener) => listener());
+}
+
+function toUser(authUser: AuthUser): SupabaseUser | null {
+  if (!authUser) return null;
+
+  return {
+    id: authUser.id,
+    email: authUser.email ?? null,
+    name:
+      (authUser.user_metadata?.full_name as string | undefined) ??
+      (authUser.user_metadata?.name as string | undefined) ??
+      (authUser.email ? authUser.email.split("@")[0] : null),
+    avatarUrl: (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
+  };
+}
+
 /**
- * The signed-in user for client components. Replaces Clerk's `useUser`:
- * `user` is undefined while the first call is in flight.
+ * The signed-in user for client components. One session read per tab, shared
+ * by every caller: the sidebar, the search dialog and the empty state all ask
+ * for it, and each used to hit the auth endpoint on its own.
  */
+function start() {
+  if (started) return;
+  started = true;
+
+  const supabase = createSupabaseBrowserClient();
+
+  void supabase.auth
+    .getUser()
+    .then((result: { data: { user: AuthUser } }) =>
+      publish(toUser(result.data.user)),
+    );
+
+  supabase.auth.onAuthStateChange(
+    (event: string, session: { user: AuthUser } | null) => {
+      // The initial session is covered by the read above.
+      if (event === "INITIAL_SESSION") return;
+      publish(toUser(session?.user ?? null));
+    },
+  );
+}
+
 export function useSupabaseUser() {
-  const [user, setUser] = useState<SupabaseUser | null | undefined>(undefined);
-
-  useEffect(() => {
-    const supabase = createSupabaseBrowserClient();
-    let alive = true;
-
-    const read = async () => {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-
-      if (!alive) return;
-
-      setUser(
-        authUser
-          ? {
-              id: authUser.id,
-              email: authUser.email ?? null,
-              name:
-                (authUser.user_metadata?.full_name as string | undefined) ??
-                (authUser.user_metadata?.name as string | undefined) ??
-                (authUser.email ? authUser.email.split("@")[0] : null),
-              avatarUrl:
-                (authUser.user_metadata?.avatar_url as string | undefined) ??
-                null,
-            }
-          : null,
-      );
-    };
-
-    void read();
-
-    const { data: subscription } = supabase.auth.onAuthStateChange(() => {
-      void read();
-    });
-
-    return () => {
-      alive = false;
-      subscription.subscription.unsubscribe();
-    };
-  }, []);
+  const user = useSyncExternalStore(
+    (onChange) => {
+      start();
+      listeners.add(onChange);
+      return () => {
+        listeners.delete(onChange);
+      };
+    },
+    () => current,
+    () => undefined,
+  );
 
   return { user };
 }

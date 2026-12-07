@@ -1,6 +1,7 @@
-import { db } from "@/lib/db/client";
-import { useServerQuery } from "@/hooks/useServerQuery";
 import { useLocalStorage } from "usehooks-ts";
+
+import { db } from "@/lib/db/client";
+import { useUserSettings } from "@/hooks/useUserSettings";
 
 export type EditorFont = "default" | "Lora" | "JetBrains Mono";
 
@@ -14,11 +15,7 @@ export const useEditorFont = ({ enabled = true }: UseEditorFontOptions) => {
     "default",
   );
 
-  const { data: settings } = useServerQuery(
-    () =>
-      enabled ? db.userSettings.getUserSettings() : Promise.resolve(null),
-    [enabled],
-  );
+  const { data: settings } = useUserSettings(enabled);
   const updateSettings = db.userSettings.updateUserSettings;
   const isFontLoading = enabled && settings === undefined;
 

@@ -20,6 +20,13 @@ import {
   userSettingsArgs,
 } from "@/lib/db/validation";
 
+/**
+ * The projection list views read. `content` is the whole page body, which a
+ * sidebar row never renders, so list queries leave it in the database.
+ */
+const LIST_COLUMNS =
+  "id, user_id, title, parent_document, cover_image, icon, is_published, is_archived, is_favorite, sort_order, editor_font, full_width, small_text, show_toc, last_opened_at, updated_at, created_at";
+
 /** Convex `documents.getSidebar`. */
 export async function getSidebar(args: {
   parentDocument?: string | null;
@@ -30,7 +37,7 @@ export async function getSidebar(args: {
 
   let query = supabase
     .from("documents")
-    .select(DOCUMENT_COLUMNS)
+    .select(LIST_COLUMNS)
     .eq("user_id", userId)
     .eq("is_archived", false);
 
@@ -251,7 +258,7 @@ export async function getSearch(): Promise<Document[]> {
 
   const { data, error } = await supabase
     .from("documents")
-    .select(DOCUMENT_COLUMNS)
+    .select(LIST_COLUMNS)
     .eq("user_id", userId)
     .eq("is_archived", false)
     .order("created_at", { ascending: false });
@@ -486,7 +493,7 @@ export async function getFavorites(): Promise<Document[]> {
 
   const { data, error } = await supabase
     .from("documents")
-    .select(DOCUMENT_COLUMNS)
+    .select(LIST_COLUMNS)
     .eq("user_id", userId)
     .eq("is_favorite", true)
     .eq("is_archived", false)
@@ -564,7 +571,7 @@ export async function getRecentlyOpened(): Promise<Document[]> {
 
   const { data, error } = await supabase
     .from("documents")
-    .select(DOCUMENT_COLUMNS)
+    .select(LIST_COLUMNS)
     .eq("user_id", userId)
     .eq("is_archived", false)
     .eq("is_published", false)
@@ -629,5 +636,60 @@ export async function updateUserSettings(
   return {
     editorFont: data.editor_font ?? null,
     focusMode: data.focus_mode ?? false,
+  };
+}
+
+/**
+ * The whole sidebar in one round trip. `getSidebar`, `getFavorites` and
+ * `getRecentlyOpened` each cost a session lookup and a query; the sidebar
+ * shows all three at once, so they are derived from a single read instead.
+ * Ordering matches the individual queries exactly.
+ */
+export async function getSidebarLists(): Promise<{
+  notes: Document[];
+  favorites: Document[];
+  recent: Document[];
+}> {
+  const { supabase, userId } = await requireUser();
+
+  const { data, error } = await supabase
+    .from("documents")
+    .select(LIST_COLUMNS)
+    .eq("user_id", userId)
+    .eq("is_archived", false);
+
+  if (error) throw new Error(error.message);
+
+  const documents = (data as DocumentRow[]).map(toDocument);
+
+  const bySidebarOrder = (a: Document, b: Document) => {
+    if (a.order === null && b.order === null) {
+      return b._creationTime - a._creationTime;
+    }
+    if (a.order === null) return -1;
+    if (b.order === null) return 1;
+    if (a.order !== b.order) return a.order - b.order;
+    return b._creationTime - a._creationTime;
+  };
+
+  const byCreatedDesc = (a: Document, b: Document) =>
+    b._creationTime - a._creationTime;
+
+  return {
+    notes: documents
+      .filter((document) => document.parentDocument === null)
+      .sort(bySidebarOrder),
+    favorites: documents
+      .filter((document) => document.isFavorite)
+      .sort(byCreatedDesc),
+    recent: documents
+      .filter(
+        (document) =>
+          !document.isPublished && document.lastOpenedAt !== null,
+      )
+      .sort(
+        (a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0),
+      )
+      .slice(0, 4),
   };
 }

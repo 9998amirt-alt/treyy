@@ -9,6 +9,7 @@ import {
   getRecentlyOpened,
   getSearch,
   getSidebar,
+  getSidebarLists,
   getTrash,
   getUserSettings,
   markOpened,
@@ -32,6 +33,7 @@ import { notifyDbChange } from "@/lib/db/events";
 export const db = {
   documents: {
     getSidebar,
+    getSidebarLists,
     getTrash,
     getSearch,
     getById,
@@ -98,7 +100,9 @@ export const db = {
     },
     markOpened: async (args: { id: string }) => {
       const result = await markOpened(args);
-      notifyDbChange();
+      // Only the "recently opened" list changes; it is patched in place from
+      // the row this returns, so opening a page costs no extra read.
+      notifyDbChange("recent", result);
       return result;
     },
   },

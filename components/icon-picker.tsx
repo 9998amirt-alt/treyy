@@ -1,6 +1,7 @@
 "use client";
 
-import EmojiPicker, { Theme } from "emoji-picker-react";
+import dynamic from "next/dynamic";
+import type { Theme } from "emoji-picker-react";
 import { useTheme } from "next-themes";
 
 import {
@@ -8,6 +9,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+
+// emoji-picker-react is one of the biggest chunks in the app and only ever
+// shows inside an open popover, so it loads on first open.
+const EmojiPicker = dynamic(() => import("emoji-picker-react").then((m) => m.default), {
+  ssr: false,
+  loading: () => <div className="h-[350px] w-[280px]" />,
+});
 
 interface IconPickerPorps {
   onChange: (icon: string) => void;
@@ -21,14 +29,7 @@ export const IconPicker = ({
   asChild,
 }: IconPickerPorps) => {
   const { resolvedTheme } = useTheme();
-  const currentTheme = (resolvedTheme || "light") as keyof typeof themeMap;
-
-  const themeMap = {
-    dark: Theme.DARK,
-    light: Theme.LIGHT,
-  };
-
-  const theme = themeMap[currentTheme];
+  const currentTheme = resolvedTheme === "dark" ? "dark" : "light";
 
   return (
     <Popover>
@@ -36,7 +37,7 @@ export const IconPicker = ({
       <PopoverContent className="w-full border-none p-0 shadow-none">
         <EmojiPicker
           height={350}
-          theme={theme}
+          theme={(currentTheme === "dark" ? "dark" : "light") as Theme}
           onEmojiClick={(data) => onChange(data.emoji)}
         />
       </PopoverContent>
