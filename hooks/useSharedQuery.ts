@@ -62,6 +62,18 @@ function listenForChanges() {
   });
 }
 
+/** Patch a cached result in place, without asking the server again. */
+export function updateSharedQueryData<T>(
+  key: string,
+  updater: (data: T | undefined) => T | undefined,
+) {
+  const store = stores.get(key) as Store<T> | undefined;
+  if (!store || store.data === undefined) return;
+
+  store.data = updater(store.data);
+  store.listeners.forEach((listener) => listener());
+}
+
 export function useSharedQuery<T>(
   key: string,
   fetcher: () => Promise<T>,

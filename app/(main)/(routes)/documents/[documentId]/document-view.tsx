@@ -42,25 +42,42 @@ const DocumentView = ({ documentId }: DocumentViewProps) => {
   useEffect(() => {
     if (!doc) return;
 
+    const title = `${doc.title || "Untitled"} | Zotion`;
+    window.document.title = title;
+
+    // The layout's metadata title is applied again by the framework shortly
+    // after hydration, which used to leave the tab reading "Zotion" on a
+    // document page. Put the page title back whenever that happens.
+    const titleElement = window.document.querySelector("head > title");
+    const observer = titleElement
+      ? new MutationObserver(() => {
+          if (window.document.title !== title) window.document.title = title;
+        })
+      : null;
+    if (observer && titleElement) {
+      observer.observe(titleElement, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+
+    return () => observer?.disconnect();
+  }, [doc, documentId]);
+
+  useEffect(() => {
     const defaultFavicon =
       resolvedTheme === "dark" ? "/logo-dark.svg" : "/logo.svg";
-
-    window.document.title = `${doc.title || "Untitled"} | Zotion`;
 
     const link = window.document.querySelector(
       "link[rel~='icon']",
     ) as HTMLLinkElement;
-    if (link) {
+    if (link && doc) {
       link.href = doc.icon
         ? `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50%' y='50%' dominant-baseline='central' text-anchor='middle' font-size='100'>${doc.icon}</text></svg>`
         : defaultFavicon;
     }
-
-    return () => {
-      window.document.title = "Zotion";
-      if (link) link.href = defaultFavicon;
-    };
-  }, [doc, resolvedTheme, documentId]);
+  }, [doc, resolvedTheme]);
 
   useEffect(() => {
     if (!doc) return;

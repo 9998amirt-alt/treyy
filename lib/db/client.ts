@@ -100,8 +100,9 @@ export const db = {
     },
     markOpened: async (args: { id: string }) => {
       const result = await markOpened(args);
-      // Only the "recently opened" list changes; the rest of the tree does not.
-      notifyDbChange("recent");
+      // Only the "recently opened" list changes; it is patched in place from
+      // the row this returns, so opening a page costs no extra read.
+      notifyDbChange("recent", result);
       return result;
     },
   },
