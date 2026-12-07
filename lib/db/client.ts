@@ -9,6 +9,7 @@ import {
   getRecentlyOpened,
   getSearch,
   getSidebar,
+  getSidebarBootstrap,
   getSidebarLists,
   getTrash,
   getUserSettings,
@@ -33,6 +34,7 @@ import { notifyDbChange } from "@/lib/db/events";
 export const db = {
   documents: {
     getSidebar,
+    getSidebarBootstrap,
     getSidebarLists,
     getTrash,
     getSearch,
