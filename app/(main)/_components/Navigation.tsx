@@ -226,9 +226,9 @@ const Navigation = () => {
         )}
       >
         <ActionTooltip label="Close sidebar (Ctrl + \)">
-          <div
+          <button
+            type="button"
             onClick={collapse}
-            role="button"
             aria-label="Close sidebar"
             className={cn(
               "text-muted-foreground absolute top-3 right-2 size-6 rounded-sm opacity-0 transition group-hover/sidebar:opacity-100 hover:bg-accent",
@@ -236,7 +236,7 @@ const Navigation = () => {
             )}
           >
             <ChevronsLeft className="size-6" />
-          </div>
+          </button>
         </ActionTooltip>
         <div>
           <UserItem />
@@ -318,7 +318,12 @@ const Navigation = () => {
           >
             {isCollapsed && (
               <ActionTooltip label="Open sidebar (Ctrl + \)">
-                <button onClick={resetWidth}>
+                <button
+                  type="button"
+                  onClick={resetWidth}
+                  aria-label="Open sidebar"
+                  className="flex size-11 items-center justify-center"
+                >
                   <MenuIcon className="text-muted-foreground size-6" />
                 </button>
               </ActionTooltip>
