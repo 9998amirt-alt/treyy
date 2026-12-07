@@ -3,6 +3,8 @@
 import { ComponentRef, useEffect, useRef, useState } from "react";
 
 import { db } from "@/lib/db/client";
+import { updateDocumentTitle } from "@/lib/db/browser-write";
+import { notifyDbChange } from "@/lib/db/events";
 import { Doc } from "@/lib/db/types";
 
 import { useCoverImage } from "@/hooks/useCoverImage";
@@ -48,10 +50,12 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
     if (title === initialData.title) return;
 
     const timer = setTimeout(() => {
-      update({
-        id: initialData._id,
-        title,
-      });
+      // Same reason as the navbar title: a server action fired from a timer
+      // never reaches the server here, so the write goes through the browser
+      // client and then tells the mounted queries to reload.
+      updateDocumentTitle(initialData._id, title)
+        .then(() => notifyDbChange())
+        .catch((e) => console.error("Renaming the page failed:", e));
     }, 400);
 
     return () => clearTimeout(timer);

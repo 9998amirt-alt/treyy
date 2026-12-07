@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db/client";
+import { updateDocumentTitle } from "@/lib/db/browser-write";
+import { notifyDbChange } from "@/lib/db/events";
 import { Doc } from "@/lib/db/types";
 import { ChangeEvent, useRef, useState } from "react";
 
@@ -47,7 +49,9 @@ export const Title = ({ initialData }: TitleProps) => {
     if (next === null) return;
     const title = next.trim() || "Untitled";
     if (title === initialData.title) return;
-    void update({ id: initialData._id, title });
+    updateDocumentTitle(initialData._id, title)
+      .then(() => notifyDbChange())
+      .catch((e) => console.error("Renaming the page failed:", e));
   };
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
