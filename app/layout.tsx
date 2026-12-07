@@ -7,10 +7,19 @@ import { ModalProvider } from "@/components/providers/modal-provider";
 import { ToasterProvider } from "@/components/providers/toaster-provider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const lora = Lora({ subsets: ["latin"], variable: "--font-lora" });
+
+// The two editor fonts are only used when someone picks them for a page, so
+// they are not preloaded: the browser fetches them the first time text asks
+// for that family, and never on a page that keeps the default font.
+const lora = Lora({
+  subsets: ["latin"],
+  variable: "--font-lora",
+  preload: false,
+});
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
+  preload: false,
 });
 
 export const metadata: Metadata = {

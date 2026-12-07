@@ -38,7 +38,8 @@ export type DocumentRow = {
   user_id: string;
   title: string;
   parent_document: string | null;
-  content: string | null;
+  /** Absent on list projections, which skip the page body. */
+  content?: string | null;
   cover_image: string | null;
   icon: string | null;
   is_published: boolean;
@@ -64,7 +65,7 @@ export function toDocument(row: DocumentRow): Document {
     userId: row.user_id,
     title: row.title,
     parentDocument: row.parent_document,
-    content: row.content,
+    content: row.content ?? null,
     coverImage: row.cover_image,
     icon: row.icon,
     isPublished: row.is_published,

@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { db } from "@/lib/db/client";
 import { Id } from "@/lib/db/types";
-import { useServerQuery } from "@/hooks/useServerQuery";
+import { useDocument } from "@/hooks/useDocument";
 
 interface DocumentIdPageProps {
   params: Promise<{
@@ -22,10 +22,7 @@ const Editor = dynamic(() => import("@/components/editor"), { ssr: false });
 const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
   const { documentId } = use(params);
 
-  const { data: document } = useServerQuery(
-    () => db.documents.getById({ documentId }),
-    [documentId],
-  );
+  const { data: document } = useDocument(documentId);
 
   const update = db.documents.update;
 

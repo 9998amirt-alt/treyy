@@ -3,7 +3,7 @@
 import { db } from "@/lib/db/client";
 import { Id } from "@/lib/db/types";
 import { cn } from "@/lib/utils";
-import { useServerQuery } from "@/hooks/useServerQuery";
+import { useDocument } from "@/hooks/useDocument";
 import { MenuIcon, Star } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Title } from "./Title";
@@ -23,10 +23,7 @@ export const Navbar = ({ isCollapsed, onResetWidth }: NavbarProps) => {
 
   const toggleFavorite = db.documents.toggleFavorite;
   const documentId = params.documentId as Id<"documents">;
-  const { data: document } = useServerQuery(
-    () => db.documents.getById({ documentId }),
-    [documentId],
-  );
+  const { data: document } = useDocument(documentId);
 
   const onToggleFavorite = () => {
     if (!document) return;

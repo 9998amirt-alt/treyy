@@ -5,7 +5,6 @@ import { db } from "@/lib/db/client";
 import { Id } from "@/lib/db/types";
 import { cn } from "@/lib/utils";
 import { useParams, useRouter } from "next/navigation";
-import { useServerQuery } from "@/hooks/useServerQuery";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -45,6 +44,9 @@ interface ItemProps {
   shortcut?: string;
   showDragHandle?: boolean;
   navDrawer?: boolean;
+  /** Row metadata, so the menu does not need a second read per item. */
+  createdAt?: number;
+  updatedAt?: number | null;
 }
 
 export const Item = ({
@@ -62,6 +64,8 @@ export const Item = ({
   shortcut,
   showDragHandle = true,
   navDrawer,
+  createdAt,
+  updatedAt,
 }: ItemProps) => {
   const router = useRouter();
   const params = useParams();
@@ -72,11 +76,6 @@ export const Item = ({
   const duplicate = db.documents.duplicate;
   const archive = db.documents.archive;
   const restore = db.documents.restore;
-
-  const { data: document } = useServerQuery(
-    async () => (id ? db.documents.getById({ documentId: id }) : null),
-    [id],
-  );
 
   const onArchive = (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     event.stopPropagation();
@@ -254,10 +253,8 @@ export const Item = ({
               <div className="space-y-0.5 p-2 text-[.6875rem]">
                 <p className="text-muted-foreground/70">
                   Last edited on{" "}
-                  {document
-                    ? new Date(
-                        document.updatedAt ?? document._creationTime,
-                      ).toLocaleString("en-US", {
+                  {createdAt !== undefined
+                    ? new Date(updatedAt ?? createdAt).toLocaleString("en-US", {
                         month: "short",
                         day: "numeric",
                         year: "numeric",
@@ -269,8 +266,8 @@ export const Item = ({
                 </p>
                 <p className="text-muted-foreground/70">
                   Created on{" "}
-                  {document
-                    ? new Date(document._creationTime).toLocaleString("en-US", {
+                  {createdAt !== undefined
+                    ? new Date(createdAt).toLocaleString("en-US", {
                         month: "short",
                         day: "numeric",
                         year: "numeric",

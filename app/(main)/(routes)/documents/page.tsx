@@ -32,7 +32,6 @@ const DocumentsPage = () => {
         alt="empty"
         height={760}
         width={1036}
-        priority
         className="size-75 dark:hidden"
       />
       <Image
@@ -40,7 +39,6 @@ const DocumentsPage = () => {
         alt="empty"
         height={760}
         width={1036}
-        priority
         className="hidden size-75 dark:block"
       />
       <h2 className="text-lg font-medium">

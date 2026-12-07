@@ -1,0 +1,88 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+import { DbChangeScope, onDbChange } from "@/lib/db/events";
+
+type Store<T> = {
+  data: T | undefined;
+  started: boolean;
+  listeners: Set<() => void>;
+  fetcher: () => Promise<T>;
+  reloadOn: DbChangeScope[];
+};
+
+const stores = new Map<string, Store<unknown>>();
+let listeningToDb = false;
+
+function getStore<T>(key: string, fetcher: () => Promise<T>, reloadOn: DbChangeScope[]): Store<T> {
+  let store = stores.get(key) as Store<T> | undefined;
+
+  if (!store) {
+    store = { data: undefined, started: false, listeners: new Set(), fetcher, reloadOn };
+    stores.set(key, store as Store<unknown>);
+  }
+
+  store.fetcher = fetcher;
+  store.reloadOn = reloadOn;
+
+  return store;
+}
+
+function load<T>(store: Store<T>) {
+  store.started = true;
+
+  store
+    .fetcher()
+    .then((data) => {
+      store.data = data;
+    })
+    .catch((error) => {
+      console.error(error);
+    })
+    .finally(() => {
+      store.listeners.forEach((listener) => listener());
+    });
+}
+
+/**
+ * Several components ask for the same row (the document page renders it in
+ * three places). One store per key means one server action per page load
+ * instead of one per component.
+ */
+function listenForChanges() {
+  if (listeningToDb) return;
+  listeningToDb = true;
+
+  onDbChange((scope) => {
+    stores.forEach((store) => {
+      const typed = store as Store<unknown>;
+      if (typed.reloadOn.includes(scope)) load(typed);
+    });
+  });
+}
+
+export function useSharedQuery<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  reloadOn: DbChangeScope[] = ["all"],
+): { data: T | undefined } {
+  const store = getStore(key, fetcher, reloadOn);
+
+  const data = useSyncExternalStore(
+    (onChange) => {
+      listenForChanges();
+      store.listeners.add(onChange);
+
+      if (!store.started) load(store);
+
+      return () => {
+        store.listeners.delete(onChange);
+      };
+    },
+    () => store.data,
+    () => store.data,
+  );
+
+  return { data };
+}

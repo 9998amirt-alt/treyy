@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Id } from "@/lib/db/types";
 import { db } from "@/lib/db/client";
-import { useServerQuery } from "@/hooks/useServerQuery";
+import { useDocument } from "@/hooks/useDocument";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -37,10 +37,7 @@ export const Menu = ({ documentId }: MenuProps) => {
   const settings = useSettings();
   const words = useWordCount();
 
-  const { data: document } = useServerQuery(
-    () => db.documents.getById({ documentId }),
-    [documentId],
-  );
+  const { data: document } = useDocument(documentId);
   const archive = db.documents.archive;
   const update = db.documents.update;
 

@@ -48,7 +48,10 @@ interface SortableItemProps {
 interface DocumentListProps {
   parentDocumentId?: Id<"documents">;
   level?: number;
+  /** When the sidebar already holds these rows, render them as-is. */
   data?: Doc<"documents">[];
+  /** True while the supplying sidebar is still loading. */
+  isLoading?: boolean;
   navDrawer?: boolean;
 }
 
@@ -96,6 +99,8 @@ const SortableItem = ({
         isFavorite={document.isFavorite}
         onFavorite={() => onFavorite?.(document._id)}
         navDrawer={navDrawer}
+        createdAt={document._creationTime}
+        updatedAt={document.updatedAt}
       />
       {expanded && (
         <DocumentList
@@ -111,6 +116,8 @@ const SortableItem = ({
 export const DocumentList = ({
   parentDocumentId,
   level = 0,
+  data,
+  isLoading,
   navDrawer,
 }: DocumentListProps) => {
   const params = useParams();
@@ -127,10 +134,15 @@ export const DocumentList = ({
     list: Doc<"documents">[];
   } | null>(null);
 
-  const { data: documents } = useServerQuery(
+  // The top-level list is handed down by the sidebar; nested lists fetch
+  // their own level when a page is expanded.
+  const supplied = isLoading !== undefined;
+  const { data: queried } = useServerQuery(
     () => db.documents.getSidebar({ parentDocument: parentDocumentId ?? null }),
     [parentDocumentId],
+    !supplied,
   );
+  const documents = supplied ? data : queried;
 
   const orderedDocuments =
     dragOrder && dragOrder.base === documents
@@ -191,7 +203,7 @@ export const DocumentList = ({
     router.push(`/documents/${documentId}`);
   };
 
-  if (documents === undefined) {
+  if (supplied ? isLoading : documents === undefined) {
     return (
       <>
         <Item.Skeleton level={level} />

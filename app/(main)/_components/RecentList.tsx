@@ -1,15 +1,33 @@
 import { db } from "@/lib/db/client";
+import { Doc } from "@/lib/db/types";
 import { useServerQuery } from "@/hooks/useServerQuery";
 import { Item } from "./Item";
 import { FileClock, FileIcon } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 
-export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
+interface RecentListProps {
+  navDrawer?: boolean;
+  /** Rows from the sidebar's single read; the list fetches only without it. */
+  data?: Doc<"documents">[];
+  isLoading?: boolean;
+}
+
+export default function RecentList({
+  navDrawer,
+  data,
+  isLoading,
+}: RecentListProps) {
   const params = useParams();
   const router = useRouter();
-  const { data: documents } = useServerQuery(() => db.documents.getRecentlyOpened(), []);
+  const supplied = isLoading !== undefined;
+  const { data: queried } = useServerQuery(
+    () => db.documents.getRecentlyOpened(),
+    [],
+    !supplied,
+  );
+  const documents = supplied ? data : queried;
 
-  if (documents === undefined) {
+  if (isLoading || documents === undefined) {
     return (
       <>
         <Item.Skeleton level={0} />
@@ -37,9 +55,10 @@ export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
             documentIcon={document.icon ?? undefined}
             active={params.documentId === document._id}
             level={0}
-
             showDragHandle={false}
             navDrawer={navDrawer}
+            createdAt={document._creationTime}
+            updatedAt={document.updatedAt}
           />
         </div>
       ))}

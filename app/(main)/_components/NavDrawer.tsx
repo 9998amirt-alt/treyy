@@ -23,6 +23,7 @@ import { Item } from "./Item";
 import { TrashBox } from "./TrashBox";
 import { toast } from "sonner";
 import { db } from "@/lib/db/client";
+import { useSidebarLists } from "@/hooks/useSidebarLists";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/hooks/useSearch";
 import { useSettings } from "@/hooks/useSettingsModal";
@@ -43,6 +44,7 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const create = db.documents.create;
+  const { data: sidebar } = useSidebarLists();
 
   const { isInnerPopoverOpen, setInnerPopoverOpen } = useNavDrawer();
   const open = isEdgeHovered || isDrawerOpen || isInnerPopoverOpen;
@@ -114,14 +116,26 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
             </ActionTooltip>
           </div>
           <div className="max-h-[65vh] overflow-y-auto pb-3">
-            <RecentList navDrawer />
-            <FavoritesList navDrawer />
+            <RecentList
+              navDrawer
+              data={sidebar?.recent}
+              isLoading={sidebar === undefined}
+            />
+            <FavoritesList
+              navDrawer
+              data={sidebar?.favorites}
+              isLoading={sidebar === undefined}
+            />
             <div>
               <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-[13px] font-medium">
                 <Notebook className="mr-1 size-3 shrink-0" />
                 Notes
               </p>
-              <DocumentList navDrawer />
+              <DocumentList
+                navDrawer
+                data={sidebar?.notes}
+                isLoading={sidebar === undefined}
+              />
             </div>
             <Item onClick={handleCreate} icon={Plus} label="Add a page" />
             <Popover onOpenChange={setInnerPopoverOpen}>

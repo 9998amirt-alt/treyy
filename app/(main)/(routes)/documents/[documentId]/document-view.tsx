@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { db } from "@/lib/db/client";
 import { Id } from "@/lib/db/types";
-import { useServerQuery } from "@/hooks/useServerQuery";
+import { useDocument } from "@/hooks/useDocument";
 import { BlockNoteEditor } from "@blocknote/core";
 import { TableOfContents } from "@/components/table-of-contents";
 import { useEditorFont } from "@/hooks/useEditorFont";
@@ -26,10 +26,7 @@ const DocumentView = ({ documentId }: DocumentViewProps) => {
   const { resolvedTheme } = useTheme();
   const isMarked = useRef(false);
 
-  const { data: doc } = useServerQuery(
-    () => db.documents.getById({ documentId }),
-    [documentId],
-  );
+  const { data: doc } = useDocument(documentId);
 
   const { editorFont, isFontLoading } = useEditorFont({ enabled: true });
 

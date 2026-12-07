@@ -12,6 +12,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { db } from "@/lib/db/client";
+import { useSidebarLists } from "@/hooks/useSidebarLists";
 import { DocumentList } from "./DocumentList";
 import { Item } from "./Item";
 import { UserItem } from "./UserItem";
@@ -58,6 +59,7 @@ const Navigation = () => {
   const prevFocusMode = useRef(focusMode);
 
   const create = db.documents.create;
+  const { data: sidebar } = useSidebarLists();
 
   const isResizingRef = useRef(false);
   const sidebarRef = useRef<ComponentRef<"aside">>(null);
@@ -262,14 +264,23 @@ const Navigation = () => {
         <div className="mt-4">
           <div>
             <ScrollableList>
-              <RecentList />
-              <FavoritesList />
+              <RecentList
+                data={sidebar?.recent}
+                isLoading={sidebar === undefined}
+              />
+              <FavoritesList
+                data={sidebar?.favorites}
+                isLoading={sidebar === undefined}
+              />
               <div>
                 <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-[13px] font-medium">
                   <Notebook className="mr-1 size-3 shrink-0" />
                   Notes
                 </p>
-                <DocumentList />
+                <DocumentList
+                  data={sidebar?.notes}
+                  isLoading={sidebar === undefined}
+                />
               </div>
             </ScrollableList>
           </div>
