@@ -17,6 +17,16 @@ const PUBLIC_ROUTES = [
 export default async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  // A server action is a POST to the page it runs on, so it passes through
+  // here too. Each action already calls requireUser(), which rejects an
+  // unauthenticated caller, so refreshing the session again only added a
+  // second GoTrue round trip to every action: ~200 ms each, measured from a
+  // datacenter host to this project. Session refresh still happens on the
+  // navigations that need it.
+  if (request.method === "POST" && request.headers.has("next-action")) {
+    return response;
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

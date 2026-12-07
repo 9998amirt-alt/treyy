@@ -81,7 +81,11 @@ const DocumentView = ({ documentId }: DocumentViewProps) => {
 
   useEffect(() => {
     if (!doc) return;
-    if (doc.editorFont === editorFont) return;
+    // A page with no saved font is already rendered with the default one, so
+    // writing the default back changed nothing on screen. It did cost an
+    // UPDATE plus the full refetch that every mutation triggers, on every
+    // page open: 59 such UPDATEs in pg_stat_statements on 74 pages.
+    if ((doc.editorFont ?? "default") === editorFont) return;
 
     update({
       id: documentId,
