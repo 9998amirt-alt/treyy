@@ -136,17 +136,6 @@ export async function setDocumentCover(
 
   const url = absoluteUrl(data.signedUrl);
 
-  const { data: row, error: updateError } = await supabase
-    .from("documents")
-    .update({ cover_image: url, updated_at: new Date().toISOString() })
-    .eq("id", documentId)
-    .eq("user_id", userId)
-    .select("id")
-    .maybeSingle();
-
-  if (updateError) throw new Error(updateError.message);
-  if (!row) throw new Error("Document not found");
-
   // Replace, don't leak: the old cover object goes once the new one is in.
   const previousUrl = formData.get("previousUrl");
   if (typeof previousUrl === "string" && previousUrl.startsWith("http")) {

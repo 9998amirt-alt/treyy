@@ -12,6 +12,7 @@ import { useCoverImage } from "@/hooks/useCoverImage";
 import { SingleImageDropzone } from "@/components/single-image-dropzone";
 import { useCallback, useEffect, useState } from "react";
 import { setDocumentCover } from "@/lib/db/storage-actions";
+import { updateDocumentCoverImage } from "@/lib/db/browser-write";
 import { notifyDbChange } from "@/lib/db/events";
 import { deleteFile } from "@/lib/storage";
 import { db } from "@/lib/db/client";
@@ -76,7 +77,8 @@ export const CoverImageModal = () => {
       formData.append("documentId", String(params.documentId));
       if (previousUrl) formData.append("previousUrl", previousUrl);
 
-      await setDocumentCover(formData);
+      const { url } = await setDocumentCover(formData);
+      await updateDocumentCoverImage(String(params.documentId), url);
       notifyDbChange();
       onClose();
     } catch (error) {

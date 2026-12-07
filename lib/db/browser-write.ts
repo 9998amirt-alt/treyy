@@ -21,3 +21,19 @@ export async function updateDocumentTitle(id: string, title: string) {
 
   if (error) throw new Error(error.message);
 }
+
+/** Same reason as the title: the row write happens after an upload, outside a
+ * React event, where a server action never dispatches. */
+export async function updateDocumentCoverImage(id: string, url: string) {
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+
+  const { error } = await supabase
+    .from("documents")
+    .update({ cover_image: url, updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) throw new Error(error.message);
+}

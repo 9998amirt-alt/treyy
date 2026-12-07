@@ -23,30 +23,36 @@ export function useServerQuery<T>(
   // Effects run in declaration order, so this refresh lands before the query
   // effect below reads the ref: no ref reads during render.
   const fetcherRef = useRef(fetcher);
+  const requestRef = useRef(0);
   useEffect(() => {
     fetcherRef.current = fetcher;
   });
 
   const reload = useCallback(() => setNonce((value) => value + 1), []);
 
+  // A burst of mutations fires several reloads at once, and every effect
+  // cleanup used to throw away the in-flight answer, so the last answer was
+  // always dropped and the list stayed on its first value. Keep the newest
+  // answer that arrives instead of discarding everything after a re-run.
+  const appliedRef = useRef(0);
+
   useEffect(() => {
-    let alive = true;
+    const request = ++requestRef.current;
 
     const load = async () => {
       try {
         const result = await fetcherRef.current();
-        if (alive) setState({ data: result, loading: false });
+        if (request >= appliedRef.current) {
+          appliedRef.current = request;
+          setState({ data: result, loading: false });
+        }
       } catch (error) {
         console.error(error);
-        if (alive) setState((previous) => ({ ...previous, loading: false }));
+        setState((previous) => ({ ...previous, loading: false }));
       }
     };
 
     void load();
-
-    return () => {
-      alive = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, nonce]);
 
