@@ -1,12 +1,19 @@
 "use client";
 
-import { db } from "@/lib/db/client";
-import { useSharedQuery } from "@/hooks/useSharedQuery";
+import { UserSettings } from "@/lib/db/types";
+import { useSidebarBootstrap } from "@/hooks/useSidebarLists";
 
-/** One read of the user's settings, shared by font, focus mode and menus. */
-export function useUserSettings(enabled = true) {
-  return useSharedQuery(
-    enabled ? "user-settings" : "user-settings:off",
-    () => (enabled ? db.userSettings.getUserSettings() : Promise.resolve(null)),
-  );
+/**
+ * The user's settings, read as part of the sidebar payload. Font, focus mode
+ * and the menus all ask for them, and each used to pay its own server action
+ * and its own session lookup on every page load.
+ */
+export function useUserSettings(enabled = true): {
+  data: UserSettings | undefined;
+} {
+  const { data } = useSidebarBootstrap();
+
+  if (!enabled) return { data: undefined };
+
+  return { data: data?.settings };
 }
