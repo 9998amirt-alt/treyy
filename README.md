@@ -1,98 +1,46 @@
-# Zotion
+# treyy
 
-This project is a simplified clone of the popular productivity application, Notion. It's designed to replicate some of the core features of Notion, providing a platform where users can create, edit, and organize their notes in a flexible and intuitive interface.
+A Notion-style notes app: nested pages, a BlockNote editor, favourites, trash,
+cover images, file uploads and publish-to-web previews. The UI is branded
+"Zotion" on screen.
 
-It uses Convex as the backend, which is a real-time database that allows for instant data updates. The application also uses Edgestore, a distributed key-value store, to manage the images and files uploaded by the users. The user authentication is handled by Clerk, a secure and scalable user authentication API.
+## Stack
 
-**Note**: This demo runs on Clerk development keys, so user limits apply. For long-term use, see the [installation](#installation) steps below.
+- Next.js 16 (App Router) and React 19
+- Supabase: Postgres with row-level security, email/password auth, a private
+  storage bucket
+- BlockNote editor, dnd-kit, Tailwind CSS v4, shadcn/ui
 
-## Live
+## Setup
 
-Zotion - [https://zotion-app.vercel.app/](https://zotion-app.vercel.app/)
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL`
+   and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from the Supabase project settings.
+3. Apply the migrations in `supabase/migrations/` in order: `0001_treyy_schema`,
+   `0002_profiles_and_roles`, `0003_grants`, `0004_storage`,
+   `0005_profiles_privilege_fix`.
+4. `npm run dev`
 
-## Features
+## Scripts
 
-### Productivity and Organization
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | dev server |
+| `npm run build` | production build, typecheck included |
+| `npm run start` | serve the production build |
+| `npm run lint` | eslint |
 
-- 📝 Notion-style editor for seamless note-taking
-- 📂 Infinite children documents for hierarchical organization
-- 🖐️ Drag-and-drop reordering for intuitive file management
-- ⭐ Pin important documents for quick access
-- ➡️🔀⬅️ Expandable and fully collapsible sidebar for easy navigation
-- 🎨 Customizable icons for each document, updating in real-time
-- 🗑️ Trash can with soft delete and file recovery options
+## Layout
 
-### User Experience
-
-- 🌓 Light and Dark mode to suit preferences
-- 📱 Full mobile responsiveness for productivity on the go
-- 🛬 Landing page for a welcoming user entry point
-- 🖼️ Cover image for each document to add a personal touch
-
-### Data Management
-
-- 🔄 Real-time database for instant data updates
-- 📤📥 File upload, deletion, and replacement options
-
-### Security and Sharing
-
-- 🔐 Authentication to secure notes
-- 🌍 Option to publish your note to the web for sharing
-
-## Technologies
-
-![NextJS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
-![Shadcn-ui](https://img.shields.io/badge/shadcn/ui-000000.svg?style=for-the-badge&logo=shadcn/ui&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6.svg?style=for-the-badge&logo=TypeScript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC.svg?style=for-the-badge&logo=Tailwind-CSS&logoColor=white)
-![Clerk](https://img.shields.io/badge/Clerk-6C47FF.svg?style=for-the-badge&logo=Clerk&logoColor=white)
-![Convex](https://img.shields.io/badge/Convex-ee342f.svg?style=for-the-badge&logo=Convex&logoColor=white)
-![Edgestore](https://img.shields.io/badge/Edgestore-a57fff.svg?style=for-the-badge&logo=Edgestore&logoColor=white)
-![Blocknote](https://img.shields.io/badge/Blocknote-ff8c00.svg?style=for-the-badge&logo=Blocknote&logoColor=white)
-![dnd-kit](https://img.shields.io/badge/dnd--kit-000000?style=for-the-badge&logo=react&logoColor=white)
-
-## Installation
-
-1. Clone the repository
-2. Install the dependencies
-
-```bash
-npm install
-```
-
-3. Set up the environment variables
-
-Copy `.env.example` to `.env.local`, then fill in the values from Convex and Clerk.
-
-```bash
-# from Convex dashboard
-CONVEX_DEPLOYMENT=
-NEXT_PUBLIC_CONVEX_URL=
-CLERK_JWT_ISSUER_DOMAIN=
-# for deployment
-CONVEX_DEPLOY_KEY=
-
-# from Clerk dashboard
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-
-# from EdgeStore dashboard
-EDGE_STORE_ACCESS_KEY=
-EDGE_STORE_SECRET_KEY=
-```
-
-4. Run Convex
-
-```bash
-npx convex dev
-```
-
-5. Run the development server
-
-```bash
-npm run dev
-```
-
-## Acknowledgements
-
-[CodewithAntonio](https://www.youtube.com/@codewithantonio)
+- `app/` routes: `/` landing, `/sign-in`, `/sign-up`, `/documents`,
+  `/documents/[documentId]`, `/preview/[documentId]` (a published page, open to
+  visitors), `/auth/callback` (email confirmation)
+- `app/(main)/_components/` sidebar, navbar, document lists, trash
+- `components/` editor, cover, toolbar, modals, shadcn/ui primitives
+- `lib/db/` server actions (`actions.ts`), the client surface (`client.ts`),
+  validation and types
+- `lib/supabase/` browser and server Supabase clients
+- `proxy.ts` refreshes the session on every request and sends signed-out
+  visitors to `/sign-in`
+- `supabase/migrations/` schema, RLS policies, grants, storage bucket
+- `scripts/rls-test.py` two-user isolation checks against a live project
