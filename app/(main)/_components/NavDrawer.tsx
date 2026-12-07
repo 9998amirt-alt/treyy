@@ -22,8 +22,7 @@ import { DocumentList } from "./DocumentList";
 import { Item } from "./Item";
 import { TrashBox } from "./TrashBox";
 import { toast } from "sonner";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/hooks/useSearch";
 import { useSettings } from "@/hooks/useSettingsModal";
@@ -43,7 +42,7 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
   const [isEdgeHovered, setIsEdgeHovered] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const create = useMutation(api.documents.create);
+  const create = db.documents.create;
 
   const { isInnerPopoverOpen, setInnerPopoverOpen } = useNavDrawer();
   const open = isEdgeHovered || isDrawerOpen || isInnerPopoverOpen;

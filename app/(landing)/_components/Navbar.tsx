@@ -1,17 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useScrollTop } from "@/hooks/useScrollTop";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { ModeToggle } from "@/components/mode-toggle";
-import { useConvexAuth } from "convex/react";
-import { SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/spinner";
-import Link from "next/link";
+import { signOutAction } from "@/lib/actions/auth";
 
 export const Navbar = () => {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { user } = useSupabaseUser();
+  const isLoading = user === undefined;
+  const isAuthenticated = !!user;
   const scrolled = useScrollTop();
 
   return (
@@ -27,14 +29,12 @@ export const Navbar = () => {
           {isLoading && <Spinner />}
           {!isLoading && !isAuthenticated && (
             <>
-              <SignInButton mode="modal">
-                <Button className="hidden md:block" variant="ghost" size="sm">
-                  Log In
-                </Button>
-              </SignInButton>
-              <SignUpButton mode="modal">
-                <Button size="sm">Join Zotion</Button>
-              </SignUpButton>
+              <Button className="hidden md:block" variant="ghost" size="sm" asChild>
+                <Link href="/sign-in">Log In</Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link href="/sign-up">Join Zotion</Link>
+              </Button>
             </>
           )}
 
@@ -43,7 +43,11 @@ export const Navbar = () => {
               <Button variant="ghost" size="sm" asChild>
                 <Link href="/documents"> Enter Zotion </Link>
               </Button>
-              <UserButton />
+              <form action={signOutAction}>
+                <Button variant="ghost" size="sm" type="submit">
+                  Log Out
+                </Button>
+              </form>
             </>
           )}
           <ModeToggle />

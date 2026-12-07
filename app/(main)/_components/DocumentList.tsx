@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { useParams, useRouter } from "next/navigation";
 
 import {
@@ -26,8 +26,8 @@ import {
 } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 
-import { api } from "@/convex/_generated/api";
-import { Doc, Id } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Doc, Id } from "@/lib/db/types";
 
 import { Item } from "./Item";
 
@@ -88,7 +88,7 @@ const SortableItem = ({
         onClick={() => onRedirect(document._id)}
         label={document.title}
         icon={FileIcon}
-        documentIcon={document.icon}
+        documentIcon={document.icon ?? undefined}
         active={activeId === document._id}
         level={level}
         onExpand={() => onExpand(document._id)}
@@ -116,27 +116,26 @@ export const DocumentList = ({
   const params = useParams();
   const router = useRouter();
 
-  const reorder = useMutation(api.documents.reorder);
-  const toggleFavorite = useMutation(api.documents.toggleFavorite);
+  const reorder = db.documents.reorder;
+  const toggleFavorite = db.documents.toggleFavorite;
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [isDragging, setIsDragging] = useState(false);
-  const [orderedDocuments, setOrderedDocuments] = useState<Doc<"documents">[]>(
-    [],
+  // Drag order only applies while the server list it was built from is the
+  // same array; a refetch drops it and the stored order wins again.
+  const [dragOrder, setDragOrder] = useState<{
+    base: Doc<"documents">[] | undefined;
+    list: Doc<"documents">[];
+  } | null>(null);
+
+  const { data: documents } = useServerQuery(
+    () => db.documents.getSidebar({ parentDocument: parentDocumentId ?? null }),
+    [parentDocumentId],
   );
 
-  const documents = useQuery(api.documents.getSidebar, {
-    parentDocument: parentDocumentId,
-  });
-
-  useEffect(() => {
-    if (isDragging) {
-      return;
-    }
-    if (documents) {
-      setOrderedDocuments(documents);
-    }
-  }, [documents]);
+  const orderedDocuments =
+    dragOrder && dragOrder.base === documents
+      ? dragOrder.list
+      : (documents ?? []);
 
   const onExpand = (documentId: string) => {
     setExpanded((prevExpanded) => ({
@@ -157,27 +156,26 @@ export const DocumentList = ({
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
-    setIsDragging(false);
+    document.body.classList.remove("cursor-grabbing");
 
     const { active, over } = event;
 
-    if (!over) return;
+    if (!over || active.id === over.id) return;
 
-    if (active.id !== over.id) {
-      const oldIndex = orderedDocuments.findIndex(
-        (doc) => doc._id === active.id,
-      );
-      const newIndex = orderedDocuments.findIndex((doc) => doc._id === over.id);
+    const oldIndex = orderedDocuments.findIndex((doc) => doc._id === active.id);
+    const newIndex = orderedDocuments.findIndex((doc) => doc._id === over.id);
 
-      if (oldIndex !== -1 && newIndex !== -1) {
-        setOrderedDocuments((prev) => arrayMove(prev, oldIndex, newIndex));
-        reorder({
-          id: active.id as Id<"documents">,
-          parentDocument: parentDocumentId,
-          newOrder: newIndex,
-        });
-      }
-    }
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    setDragOrder({
+      base: documents,
+      list: arrayMove(orderedDocuments, oldIndex, newIndex),
+    });
+    reorder({
+      id: active.id as Id<"documents">,
+      parentDocument: parentDocumentId,
+      newOrder: newIndex,
+    });
   };
 
   const onToggleFavorite = (id: Id<"documents">) => {
@@ -221,13 +219,10 @@ export const DocumentList = ({
       <DndContext
         sensors={sensors}
         onDragStart={() => {
-          setIsDragging(true);
+          setDragOrder({ base: documents, list: documents ?? [] });
           document.body.classList.add("cursor-grabbing");
         }}
-        onDragEnd={(event) => {
-          document.body.classList.remove("cursor-grabbing");
-          handleDragEnd(event);
-        }}
+        onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis, restrictToParentElement]}
         collisionDetection={closestCorners}
       >

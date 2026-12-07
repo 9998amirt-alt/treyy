@@ -1,9 +1,9 @@
 "use client";
 
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
 import { cn } from "@/lib/utils";
-import { useMutation, useQuery } from "convex/react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { MenuIcon, Star } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Title } from "./Title";
@@ -21,10 +21,12 @@ interface NavbarProps {
 export const Navbar = ({ isCollapsed, onResetWidth }: NavbarProps) => {
   const params = useParams();
 
-  const toggleFavorite = useMutation(api.documents.toggleFavorite);
-  const document = useQuery(api.documents.getById, {
-    documentId: params.documentId as Id<"documents">,
-  });
+  const toggleFavorite = db.documents.toggleFavorite;
+  const documentId = params.documentId as Id<"documents">;
+  const { data: document } = useServerQuery(
+    () => db.documents.getById({ documentId }),
+    [documentId],
+  );
 
   const onToggleFavorite = () => {
     if (!document) return;

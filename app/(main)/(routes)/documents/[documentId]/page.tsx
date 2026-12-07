@@ -1,16 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, use, useState, useEffect, useRef } from "react";
+import { use, useState, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 
 import { Cover } from "@/components/cover";
 import { Toolbar } from "@/components/toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { BlockNoteEditor } from "@blocknote/core";
 import { TableOfContents } from "@/components/table-of-contents";
 import { useEditorFont } from "@/hooks/useEditorFont";
@@ -21,31 +21,29 @@ interface DocumentIdPageProps {
   }>;
 }
 
+const Editor = dynamic(() => import("@/components/editor"), { ssr: false });
+
 const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
   const { documentId } = use(params);
   const [editor, setEditor] = useState<BlockNoteEditor | null>(null);
   const { resolvedTheme } = useTheme();
   const isMarked = useRef(false);
 
-  const Editor = useMemo(
-    () => dynamic(() => import("@/components/editor"), { ssr: false }),
-    [],
+  const { data: doc } = useServerQuery(
+    () => db.documents.getById({ documentId }),
+    [documentId],
   );
-
-  const doc = useQuery(api.documents.getById, {
-    documentId: documentId,
-  });
 
   const { editorFont, isFontLoading } = useEditorFont({ enabled: true });
 
-  const update = useMutation(api.documents.update);
-  const markOpened = useMutation(api.documents.markOpened);
+  const update = db.documents.update;
+  const markOpened = db.documents.markOpened;
 
   useEffect(() => {
     if (!doc || isMarked.current) return;
     isMarked.current = true;
     markOpened({ id: documentId });
-  }, [documentId, markOpened]);
+  }, [doc, documentId, markOpened]);
 
   useEffect(() => {
     if (!doc) return;
@@ -68,7 +66,7 @@ const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
       window.document.title = "Zotion";
       if (link) link.href = defaultFavicon;
     };
-  }, [doc?.title, doc?.icon, resolvedTheme, documentId]);
+  }, [doc, resolvedTheme, documentId]);
 
   useEffect(() => {
     if (!doc) return;
@@ -114,7 +112,7 @@ const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
 
   return (
     <div className="pb-35">
-      <Cover url={doc.coverImage} />
+      <Cover url={doc.coverImage ?? undefined} />
       <div
         className={`relative mx-auto md:w-[90%] ${
           !isFullWidth ? "max-w-200" : ""
@@ -123,7 +121,7 @@ const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
         <Toolbar key={doc._id} initialData={doc} editorFont={activeFont} />
         <Editor
           onChange={onChange}
-          initialContent={doc.content}
+          initialContent={doc.content ?? undefined}
           smallText={isSmallText}
           onEditorReady={setEditor}
           editorFont={activeFont}

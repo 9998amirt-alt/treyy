@@ -153,6 +153,7 @@ const SingleImageDropzone = React.forwardRef<HTMLInputElement, InputProps>(
 
           {imageUrl ? (
             // Image Preview
+            // eslint-disable-next-line @next/next/no-img-element -- local blob preview; next/image cannot optimise it
             <img
               className="h-full w-full rounded-md object-cover"
               src={imageUrl}

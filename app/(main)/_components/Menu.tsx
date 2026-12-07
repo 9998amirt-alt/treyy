@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Id } from "@/convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { Id } from "@/lib/db/types";
+import { db } from "@/lib/db/client";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -37,11 +37,12 @@ export const Menu = ({ documentId }: MenuProps) => {
   const settings = useSettings();
   const words = useWordCount();
 
-  const document = useQuery(api.documents.getById, {
-    documentId,
-  });
-  const archive = useMutation(api.documents.archive);
-  const update = useMutation(api.documents.update);
+  const { data: document } = useServerQuery(
+    () => db.documents.getById({ documentId }),
+    [documentId],
+  );
+  const archive = db.documents.archive;
+  const update = db.documents.update;
 
   const isFullWidth = document?.fullWidth ?? true;
   const toggleToc = document?.showToc ?? true;

@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { SettingsModal } from "@/components/modals/SettingsModal";
 import { CoverImageModal } from "@/components/modals/CoverImageModal";
+import { useIsClient } from "@/hooks/useIsClient";
 
 export const ModalProvider = () => {
-  const [isMounted, setIsMounted] = useState(false);
+  const isClient = useIsClient();
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) {
+  if (!isClient) {
     return null;
   }
 

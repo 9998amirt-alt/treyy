@@ -1,16 +1,17 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
+import { useServerQuery } from "@/hooks/useServerQuery";
 
 interface UseFocusModeOptions {
   enabled?: boolean;
 }
 
 export const useFocusMode = ({ enabled = true }: UseFocusModeOptions = {}) => {
-  const settings = useQuery(
-    api.userSettings.getUserSettings,
-    enabled ? {} : "skip",
+  const { data: settings } = useServerQuery(
+    () =>
+      enabled ? db.userSettings.getUserSettings() : Promise.resolve(null),
+    [enabled],
   );
-  const updateSettings = useMutation(api.userSettings.updateUserSettings);
+  const updateSettings = db.userSettings.updateUserSettings;
 
   const focusMode = settings?.focusMode ?? false;
 

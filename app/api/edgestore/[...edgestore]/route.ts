@@ -1,6 +1,7 @@
 import { initEdgeStore } from "@edgestore/server";
 import { createEdgeStoreNextHandler } from "@edgestore/server/adapters/next/app";
-import { auth, currentUser } from "@clerk/nextjs/server";
+
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const es = initEdgeStore.create();
 
@@ -8,15 +9,23 @@ const edgeStoreRouter = es.router({
   publicFiles: es
     .fileBucket()
     .beforeUpload(async () => {
-      const { userId } = await auth();
-      if (!userId) {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
         throw new Error("Unauthorized");
       }
       return true;
     })
     .beforeDelete(async () => {
-      const { userId } = await auth();
-      if (!userId) {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
         throw new Error("Unauthorized");
       }
       return true;

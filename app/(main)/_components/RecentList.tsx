@@ -1,5 +1,5 @@
-import { api } from "@/convex/_generated/api";
-import { useQuery } from "convex/react";
+import { db } from "@/lib/db/client";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { Item } from "./Item";
 import { FileClock, FileIcon } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
   const params = useParams();
   const router = useRouter();
-  const documents = useQuery(api.documents.getRecentlyOpened);
+  const { data: documents } = useServerQuery(() => db.documents.getRecentlyOpened(), []);
 
   if (documents === undefined) {
     return (
@@ -34,7 +34,7 @@ export default function RecentList({ navDrawer }: { navDrawer?: boolean }) {
             onClick={() => router.push(`/documents/${document._id}`)}
             label={document.title}
             icon={FileIcon}
-            documentIcon={document.icon}
+            documentIcon={document.icon ?? undefined}
             active={params.documentId === document._id}
             level={0}
 

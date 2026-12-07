@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { useParams, useRouter } from "next/navigation";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
 import { Item } from "./Item";
 import { DocumentList } from "./DocumentList";
 import { FileIcon, Star } from "lucide-react";
@@ -13,8 +13,8 @@ import { toast } from "sonner";
 export const FavoritesList = ({ navDrawer }: { navDrawer?: boolean }) => {
   const params = useParams();
   const router = useRouter();
-  const documents = useQuery(api.documents.getFavorites);
-  const toggleFavorite = useMutation(api.documents.toggleFavorite);
+  const { data: documents } = useServerQuery(() => db.documents.getFavorites(), []);
+  const toggleFavorite = db.documents.toggleFavorite;
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const onToggleFavorite = (id: Id<"documents">) => {
@@ -54,7 +54,7 @@ export const FavoritesList = ({ navDrawer }: { navDrawer?: boolean }) => {
             onClick={() => router.push(`/documents/${document._id}`)}
             label={document.title}
             icon={FileIcon}
-            documentIcon={document.icon}
+            documentIcon={document.icon ?? undefined}
             active={params.documentId === document._id}
             level={0}
             expanded={expanded[document._id]}

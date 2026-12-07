@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Computer, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
+
+import { useIsClient } from "@/hooks/useIsClient";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,12 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function ModeToggle() {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
   const { theme, setTheme } = useTheme();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   if (!isMounted) {
     return null;

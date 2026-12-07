@@ -9,13 +9,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNavDrawer } from "@/hooks/useNavDrawer";
+import { useSupabaseUser } from "@/hooks/useSupabaseUser";
+import { signOutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
-import { SignOutButton, useClerk, useUser } from "@clerk/nextjs";
-import { ChevronsLeftRight, LogOut, Settings } from "lucide-react";
+import { ChevronsLeftRight, LogOut } from "lucide-react";
 
 export const UserItem = ({ navDrawer }: { navDrawer?: boolean }) => {
-  const { user } = useUser();
-  const { openUserProfile } = useClerk();
+  const { user } = useSupabaseUser();
 
   const { setInnerPopoverOpen } = useNavDrawer();
 
@@ -23,6 +23,8 @@ export const UserItem = ({ navDrawer }: { navDrawer?: boolean }) => {
     if (!navDrawer) return;
     setInnerPopoverOpen(open);
   };
+
+  const displayName = user?.name ?? "Your";
 
   return (
     <DropdownMenu onOpenChange={navDrawer ? onOpenChange : undefined}>
@@ -41,10 +43,10 @@ export const UserItem = ({ navDrawer }: { navDrawer?: boolean }) => {
             )}
           >
             <Avatar className="h-5 w-5">
-              <AvatarImage src={user?.imageUrl} />
+              <AvatarImage src={user?.avatarUrl ?? undefined} />
             </Avatar>
             <span className="line-clamp-1 text-start font-medium">
-              {user?.fullName}&apos;s Zotion
+              {displayName}&apos;s Zotion
             </span>
           </div>
           <ChevronsLeftRight className="text-muted-foreground ml-2 h-4 w-4 rotate-90" />
@@ -58,49 +60,32 @@ export const UserItem = ({ navDrawer }: { navDrawer?: boolean }) => {
       >
         <div className="flex flex-col space-y-4 p-2">
           <p className="text-muted-foreground text-xs leading-none font-medium">
-            {user?.emailAddresses[0]?.emailAddress}
+            {user?.email}
           </p>
           <div className="flex items-center gap-x-2">
             <div className="bg-secondary rounded-md p-1">
               <Avatar>
-                <AvatarImage src={user?.imageUrl} />
+                <AvatarImage src={user?.avatarUrl ?? undefined} />
               </Avatar>
             </div>
             <div className="space-y-1">
-              <p className="line-clamp-1 text-sm">
-                {user?.fullName}&apos;s Zotion
-              </p>
+              <p className="line-clamp-1 text-sm">{displayName}&apos;s Zotion</p>
             </div>
           </div>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           asChild
-          className="text-muted-foreground w-full cursor-pointer"
-        >
-          <button
-            onClick={() => {
-              setInnerPopoverOpen(false);
-              openUserProfile();
-            }}
-          >
-            <Settings className="text-muted-foreground size-4" />
-            Manage Account
-          </button>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          asChild
           className="group w-full cursor-pointer hover:text-black dark:hover:text-white!"
         >
-          <SignOutButton>
-            <button>
+          <form action={signOutAction} className="w-full">
+            <button type="submit" className="flex w-full items-center gap-x-2">
               <LogOut className="text-muted-foreground size-4" />
               <span className="text-muted-foreground transition-colors group-hover:text-black dark:group-hover:text-white">
                 Log Out
               </span>
             </button>
-          </SignOutButton>
+          </form>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

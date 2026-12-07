@@ -1,11 +1,11 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
 import { cn } from "@/lib/utils";
 import { useParams, useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -68,14 +68,14 @@ export const Item = ({
 
   const { setInnerPopoverOpen } = useNavDrawer();
 
-  const create = useMutation(api.documents.create);
-  const duplicate = useMutation(api.documents.duplicate);
-  const archive = useMutation(api.documents.archive);
-  const restore = useMutation(api.documents.restore);
+  const create = db.documents.create;
+  const duplicate = db.documents.duplicate;
+  const archive = db.documents.archive;
+  const restore = db.documents.restore;
 
-  const document = useQuery(
-    api.documents.getById,
-    id ? { documentId: id } : "skip",
+  const { data: document } = useServerQuery(
+    async () => (id ? db.documents.getById({ documentId: id }) : null),
+    [id],
   );
 
   const onArchive = (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => {

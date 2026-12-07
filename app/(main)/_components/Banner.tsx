@@ -2,9 +2,8 @@
 
 import { ConfirmModal } from "@/components/modals/ConfirmModal";
 import { Button } from "@/components/ui/button";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { useMutation } from "convex/react";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -14,8 +13,8 @@ interface BannerProps {
 
 export const Banner = ({ documentId }: BannerProps) => {
   const router = useRouter();
-  const remove = useMutation(api.documents.remove);
-  const restore = useMutation(api.documents.restore);
+  const remove = db.documents.remove;
+  const restore = db.documents.restore;
 
   const onRemove = () => {
     const promise = remove({ id: documentId });

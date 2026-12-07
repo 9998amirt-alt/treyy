@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { File } from "lucide-react";
-import { useQuery } from "convex/react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 
 import {
   Command,
@@ -15,23 +15,20 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { useIsClient } from "@/hooks/useIsClient";
 import { useSearch } from "@/hooks/useSearch";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
 import { DialogTitle } from "./ui/dialog";
 
 export const SearchCommand = () => {
-  const { user } = useUser();
+  const { user } = useSupabaseUser();
   const router = useRouter();
-  const documents = useQuery(api.documents.getSearch);
-  const [isMounted, setIsMounted] = useState(false);
+  const { data: documents } = useServerQuery(() => db.documents.getSearch(), []);
+  const isMounted = useIsClient();
 
   const toggle = useSearch((store) => store.toggle);
   const isOpen = useSearch((store) => store.isOpen);
   const onClose = useSearch((store) => store.onClose);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -66,7 +63,7 @@ export const SearchCommand = () => {
           return 0;
         }}
       >
-        <CommandInput placeholder={`Search ${user?.fullName}'s Zotion..`} />
+        <CommandInput placeholder={`Search ${user?.name ?? "your"} Zotion..`} />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="Documents" className="pb-1">

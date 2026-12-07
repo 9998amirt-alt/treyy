@@ -8,10 +8,9 @@ import { Button } from "./ui/button";
 import { EllipsisVertical, ImageIcon, X } from "lucide-react";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { useFocusMode } from "@/hooks/useFocusMode";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
-import { Id } from "@/convex/_generated/dataModel";
+import { Id } from "@/lib/db/types";
 import { useEdgeStore } from "@/lib/edgestore";
 import { Skeleton } from "./ui/skeleton";
 import { Spinner } from "./spinner";
@@ -35,7 +34,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
   const coverImage = useCoverImage();
   const { focusMode } = useFocusMode({ enabled: !preview });
 
-  const removeCoverImage = useMutation(api.documents.removeCoverImage);
+  const removeCoverImage = db.documents.removeCoverImage;
 
   const canHover = useMediaQuery("(hover: hover) and (pointer: fine)");
 

@@ -2,9 +2,8 @@
 
 import { ComponentRef, ElementRef, useEffect, useRef, useState } from "react";
 
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Doc } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Doc } from "@/lib/db/types";
 
 import { useCoverImage } from "@/hooks/useCoverImage";
 
@@ -26,41 +25,40 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
   const inputRef = useRef<ComponentRef<"textarea">>(null);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [value, setValue] = useState(initialData.title);
+  // null means "show the stored title"; a string is the in-progress edit.
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? initialData.title;
 
-  const update = useMutation(api.documents.update);
-  const removeIcon = useMutation(api.documents.removeIcon);
+  const update = db.documents.update;
+  const removeIcon = db.documents.removeIcon;
 
   const coverImage = useCoverImage();
 
   const disableInput = () => {
     setIsEditing(false);
-    if (value === "") {
-      setValue(initialData.title || "Untitled");
+    if (!value.trim()) {
+      setDraft(null);
     }
   };
 
   useEffect(() => {
-    if (!isEditing) {
-      setValue(initialData.title);
-    }
-  }, [initialData.title]);
+    if (draft === null) return;
 
-  useEffect(() => {
-    if (value === initialData.title) return;
+    const title = draft.trim() || "Untitled";
+    if (title === initialData.title) return;
 
     const timer = setTimeout(() => {
       update({
         id: initialData._id,
-        title: value.trim() || "Untitled",
+        title,
       });
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [value, initialData._id, initialData.title, update]);
+  }, [draft, initialData._id, initialData.title, update]);
 
   const onInput = (value: string) => {
-    setValue(value);
+    setDraft(value);
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {

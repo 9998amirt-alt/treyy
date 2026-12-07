@@ -10,12 +10,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { SingleImageDropzone } from "@/components/single-image-dropzone";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useEdgeStore } from "@/lib/edgestore";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
-import { Id } from "@/convex/_generated/dataModel";
+import { Id } from "@/lib/db/types";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -48,11 +47,40 @@ export const CoverImageModal = () => {
   const [file, setFile] = useState<File>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const update = useMutation(api.documents.update);
+  const update = db.documents.update;
   const coverImage = useCoverImage();
   const { edgestore } = useEdgeStore();
 
   const [isDragging, setIsDragging] = useState(false);
+
+  const onClose = useCallback(() => {
+    setFile(undefined);
+    setIsSubmitting(false);
+    coverImage.onClose();
+  }, [coverImage]);
+
+  const onChange = useCallback(async (file?: File) => {
+    if (file) {
+      setIsSubmitting(true);
+      setFile(file);
+
+      const res = await edgestore.publicFiles.upload({
+        file,
+        options: {
+          replaceTargetUrl: coverImage.url?.startsWith("http")
+            ? coverImage.url
+            : undefined,
+        },
+      });
+
+      await update({
+        id: params.documentId as Id<"documents">,
+        coverImage: res.url,
+      });
+
+      onClose();
+    }
+  }, [coverImage.url, edgestore, onClose, params.documentId, update]);
 
   useEffect(() => {
     if (!coverImage.isOpen) return;
@@ -93,36 +121,7 @@ export const CoverImageModal = () => {
       window.removeEventListener("dragleave", handleDragLeave);
       window.removeEventListener("drop", handleDrop);
     };
-  }, [coverImage.isOpen]);
-
-  const onClose = () => {
-    setFile(undefined);
-    setIsSubmitting(false);
-    coverImage.onClose();
-  };
-
-  const onChange = async (file?: File) => {
-    if (file) {
-      setIsSubmitting(true);
-      setFile(file);
-
-      const res = await edgestore.publicFiles.upload({
-        file,
-        options: {
-          replaceTargetUrl: coverImage.url?.startsWith("http")
-            ? coverImage.url
-            : undefined,
-        },
-      });
-
-      await update({
-        id: params.documentId as Id<"documents">,
-        coverImage: res.url,
-      });
-
-      onClose();
-    }
-  };
+  }, [coverImage.isOpen, onChange]);
 
   const onSelectColor = async (color: string) => {
     if (coverImage.url?.startsWith("http")) {

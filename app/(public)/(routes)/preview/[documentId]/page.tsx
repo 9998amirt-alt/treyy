@@ -1,15 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, use } from "react";
+import { use } from "react";
 
 import { Cover } from "@/components/cover";
 import { Toolbar } from "@/components/toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
+import { useServerQuery } from "@/hooks/useServerQuery";
 
 interface DocumentIdPageProps {
   params: Promise<{
@@ -17,19 +17,17 @@ interface DocumentIdPageProps {
   }>;
 }
 
+const Editor = dynamic(() => import("@/components/editor"), { ssr: false });
+
 const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
   const { documentId } = use(params);
 
-  const Editor = useMemo(
-    () => dynamic(() => import("@/components/editor"), { ssr: false }),
-    [],
+  const { data: document } = useServerQuery(
+    () => db.documents.getById({ documentId }),
+    [documentId],
   );
 
-  const document = useQuery(api.documents.getById, {
-    documentId: documentId,
-  });
-
-  const update = useMutation(api.documents.update);
+  const update = db.documents.update;
 
   const onChange = (content: string) => {
     update({
@@ -60,7 +58,7 @@ const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
 
   return (
     <div className="pb-40">
-      <Cover preview url={document.coverImage} />
+      <Cover preview url={document.coverImage ?? undefined} />
       <div className="mx-auto md:max-w-3xl lg:max-w-4xl">
         <Toolbar
           preview
@@ -70,7 +68,7 @@ const DocumentIdPage = ({ params }: DocumentIdPageProps) => {
         <Editor
           editable={false}
           onChange={onChange}
-          initialContent={document.content}
+          initialContent={document.content ?? undefined}
           editorFont={document.editorFont ?? "default"}
         />
       </div>

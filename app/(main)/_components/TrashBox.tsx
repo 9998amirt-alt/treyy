@@ -4,10 +4,10 @@ import { ActionTooltip } from "@/components/action-tooltip";
 import { ConfirmModal } from "@/components/modals/ConfirmModal";
 import { Spinner } from "@/components/spinner";
 import { Input } from "@/components/ui/input";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { db } from "@/lib/db/client";
+import { Id } from "@/lib/db/types";
 import { getDocumentUrls, useEdgeStore } from "@/lib/edgestore";
-import { useMutation, useQuery } from "convex/react";
+import { useServerQuery } from "@/hooks/useServerQuery";
 import { Coffee, Search, Trash, Trash2, Undo } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,10 +19,10 @@ export const TrashBox = () => {
 
   const { edgestore } = useEdgeStore();
 
-  const documents = useQuery(api.documents.getTrash);
-  const restore = useMutation(api.documents.restore);
-  const remove = useMutation(api.documents.remove);
-  const removeAll = useMutation(api.documents.removeAll);
+  const { data: documents } = useServerQuery(() => db.documents.getTrash(), []);
+  const restore = db.documents.restore;
+  const remove = db.documents.remove;
+  const removeAll = db.documents.removeAll;
 
   const [search, setSearch] = useState("");
 
