@@ -4,7 +4,6 @@ import "./globals.css";
 
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ModalProvider } from "@/components/providers/modal-provider";
-import { EdgeStoreProvider } from "@/lib/edgestore";
 import { ToasterProvider } from "@/components/providers/toaster-provider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -44,7 +43,6 @@ export default function RootLayout({
       <body
         className={`${inter.className} ${inter.variable} ${lora.variable} ${jetbrainsMono.variable}`}
       >
-        <EdgeStoreProvider>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -56,7 +54,6 @@ export default function RootLayout({
             <ModalProvider />
             {children}
           </ThemeProvider>
-        </EdgeStoreProvider>
       </body>
     </html>
   );

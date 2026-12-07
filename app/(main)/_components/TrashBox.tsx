@@ -6,7 +6,7 @@ import { Spinner } from "@/components/spinner";
 import { Input } from "@/components/ui/input";
 import { db } from "@/lib/db/client";
 import { Id } from "@/lib/db/types";
-import { getDocumentUrls, useEdgeStore } from "@/lib/edgestore";
+import { deleteFiles, getDocumentUrls } from "@/lib/storage";
 import { useServerQuery } from "@/hooks/useServerQuery";
 import { Coffee, Search, Trash, Trash2, Undo } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
@@ -17,7 +17,6 @@ export const TrashBox = () => {
   const router = useRouter();
   const params = useParams();
 
-  const { edgestore } = useEdgeStore();
 
   const { data: documents } = useServerQuery(() => db.documents.getTrash(), []);
   const restore = db.documents.restore;
@@ -48,16 +47,14 @@ export const TrashBox = () => {
     });
   };
 
-  const deleteFromEdgeStore = async (urls: string[]) => {
-    await Promise.allSettled(
-      urls.map((url) => edgestore.publicFiles.delete({ url })),
-    );
+  const deleteStoredFiles = async (urls: string[]) => {
+    await deleteFiles(urls);
   };
 
   const onRemove = (documentId: Id<"documents">) => {
     const document = documents?.find((d) => d._id === documentId);
     if (document) {
-      deleteFromEdgeStore(getDocumentUrls(document));
+      deleteStoredFiles(getDocumentUrls(document));
     }
 
     const promise = remove({ id: documentId });
@@ -76,7 +73,7 @@ export const TrashBox = () => {
   const onEmptyTrash = () => {
     if (documents) {
       const allUrls = documents.flatMap(getDocumentUrls);
-      deleteFromEdgeStore(allUrls);
+      deleteStoredFiles(allUrls);
     }
 
     const promise = removeAll();

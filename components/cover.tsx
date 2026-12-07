@@ -11,7 +11,7 @@ import { useFocusMode } from "@/hooks/useFocusMode";
 import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
 import { Id } from "@/lib/db/types";
-import { useEdgeStore } from "@/lib/edgestore";
+import { deleteFile } from "@/lib/storage";
 import { Skeleton } from "./ui/skeleton";
 import { Spinner } from "./spinner";
 import {
@@ -27,7 +27,6 @@ interface CoverImageProps {
 }
 
 export const Cover = ({ url, preview }: CoverImageProps) => {
-  const { edgestore } = useEdgeStore();
   const [isRemoving, setIsRemoving] = useState(false);
 
   const params = useParams();
@@ -45,7 +44,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
         id: params.documentId as Id<"documents">,
       });
       if (url && url.startsWith("http")) {
-        await edgestore.publicFiles.delete({ url });
+        await deleteFile(url);
       }
     } catch (err) {
       console.error("Failed to remove cover image:", err);

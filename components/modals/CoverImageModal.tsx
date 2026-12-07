@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { SingleImageDropzone } from "@/components/single-image-dropzone";
 import { useCallback, useEffect, useState } from "react";
-import { useEdgeStore } from "@/lib/edgestore";
+import { deleteFile, uploadFile } from "@/lib/storage";
 import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
 import { Id } from "@/lib/db/types";
@@ -49,7 +49,6 @@ export const CoverImageModal = () => {
 
   const update = db.documents.update;
   const coverImage = useCoverImage();
-  const { edgestore } = useEdgeStore();
 
   const [isDragging, setIsDragging] = useState(false);
 
@@ -64,14 +63,16 @@ export const CoverImageModal = () => {
       setIsSubmitting(true);
       setFile(file);
 
-      const res = await edgestore.publicFiles.upload({
-        file,
-        options: {
-          replaceTargetUrl: coverImage.url?.startsWith("http")
-            ? coverImage.url
-            : undefined,
-        },
-      });
+      const previousUrl = coverImage.url?.startsWith("http")
+        ? coverImage.url
+        : undefined;
+
+      const res = await uploadFile(file);
+
+      // Replace, don't leak: the old cover object goes once the new one is in.
+      if (previousUrl) {
+        await deleteFile(previousUrl).catch(() => undefined);
+      }
 
       await update({
         id: params.documentId as Id<"documents">,
@@ -80,7 +81,7 @@ export const CoverImageModal = () => {
 
       onClose();
     }
-  }, [coverImage.url, edgestore, onClose, params.documentId, update]);
+  }, [coverImage.url, onClose, params.documentId, update]);
 
   useEffect(() => {
     if (!coverImage.isOpen) return;
@@ -125,7 +126,7 @@ export const CoverImageModal = () => {
 
   const onSelectColor = async (color: string) => {
     if (coverImage.url?.startsWith("http")) {
-      await edgestore.publicFiles.delete({ url: coverImage.url });
+      await deleteFile(coverImage.url);
     }
     await update({
       id: params.documentId as Id<"documents">,
