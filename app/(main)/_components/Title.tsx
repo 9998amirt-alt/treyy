@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { db } from "@/lib/db/client";
 import { updateDocumentTitle } from "@/lib/db/browser-write";
 import { notifyDbChange } from "@/lib/db/events";
 import { Doc } from "@/lib/db/types";
@@ -15,7 +14,6 @@ interface TitleProps {
 
 export const Title = ({ initialData }: TitleProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const update = db.documents.update;
 
   const [title, setTitle] = useState(initialData.title || "Untitled");
   const [isEditing, setIsEditing] = useState(false);
