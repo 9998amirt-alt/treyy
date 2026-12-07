@@ -7,6 +7,7 @@ import {
   DocumentRow,
   UserSettings,
   toDocument,
+  toPublicDocument,
 } from "@/lib/db/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -271,20 +272,6 @@ export async function getSearch(): Promise<Document[]> {
 }
 
 /**
- * The projection a published page is read with. Owner-only fields (owner id,
- * favourite flag, parent link, open history) never reach a reader's browser.
- */
-function publicDocument(document: Document): Document {
-  return {
-    ...document,
-    userId: "",
-    parentDocument: null,
-    isFavorite: false,
-    lastOpenedAt: null,
-  };
-}
-
-/**
  * Convex `documents.getById`: a published, non-archived document is readable
  * by anyone, including signed-out visitors. Everything else needs the owner.
  */
@@ -312,7 +299,7 @@ export async function getById(args: { documentId: string }): Promise<Document | 
   if (user && row.user_id === user.id) return document;
 
   if (row.is_published && !row.is_archived) {
-    return publicDocument(document);
+    return toPublicDocument(document);
   }
 
   if (!user) throw new Error("Not authenticated");
@@ -609,35 +596,64 @@ export async function updateUserSettings(
   args: UserSettings,
 ): Promise<UserSettings> {
   args = parseArgs(userSettingsArgs, args);
-  const { supabase, userId } = await requireUser();
+  const { supabase } = await requireUser();
 
-  const current = await getUserSettings();
-  const next = {
-    editorFont:
-      args.editorFont !== undefined ? args.editorFont : current.editorFont,
-    focusMode:
-      args.focusMode !== undefined ? args.focusMode : current.focusMode,
-  };
-
-  const { data, error } = await supabase
-    .from("user_settings")
-    .upsert(
-      {
-        user_id: userId,
-        editor_font: next.editorFont ?? null,
-        focus_mode: next.focusMode ?? false,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" },
-    )
-    .select("editor_font, focus_mode")
-    .single();
+  // One round trip: the RPC merges the patch into the stored row, where the
+  // old read-then-upsert paid a second action and a second session lookup.
+  const { data, error } = await supabase.rpc("upsert_user_settings", {
+    p_editor_font: args.editorFont ?? null,
+    p_focus_mode: args.focusMode ?? null,
+  });
 
   if (error) throw new Error(error.message);
 
+  const saved = (data ?? {}) as {
+    editorFont?: string | null;
+    focusMode?: boolean | null;
+  };
+
   return {
-    editorFont: data.editor_font ?? null,
-    focusMode: data.focus_mode ?? false,
+    editorFont: saved.editorFont ?? null,
+    focusMode: saved.focusMode ?? false,
+  };
+}
+
+/**
+ * The sidebar and the user's settings in one server action and one statement.
+ * `sidebar_payload` answers the bounded note list, the favourites, the four
+ * most recently opened pages (through documents_user_opened_idx) and the
+ * settings row, so a page load pays one session lookup instead of two and no
+ * longer ships every live page to build three lists.
+ */
+export async function getSidebarBootstrap(): Promise<{
+  notes: Document[];
+  favorites: Document[];
+  recent: Document[];
+  settings: UserSettings;
+}> {
+  const { supabase } = await requireUser();
+
+  const { data, error } = await supabase.rpc("sidebar_payload", {
+    p_limit: 300,
+  });
+
+  if (error) throw new Error(error.message);
+
+  const payload = (data ?? {}) as {
+    notes?: DocumentRow[];
+    favorites?: DocumentRow[];
+    recent?: DocumentRow[];
+    settings?: { editorFont?: string | null; focusMode?: boolean | null } | null;
+  };
+
+  return {
+    notes: (payload.notes ?? []).map(toDocument),
+    favorites: (payload.favorites ?? []).map(toDocument),
+    recent: (payload.recent ?? []).map(toDocument),
+    settings: {
+      editorFont: payload.settings?.editorFont ?? null,
+      focusMode: payload.settings?.focusMode ?? false,
+    },
   };
 }
 

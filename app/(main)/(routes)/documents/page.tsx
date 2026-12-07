@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { useCreateDocument } from "@/hooks/useCreateDocument";
+import { EditorPrefetch } from "@/components/editor-prefetch";
 
 const DocumentsPage = () => {
   const { user } = useSupabaseUser();
@@ -15,6 +16,7 @@ const DocumentsPage = () => {
 
   return (
     <div className="flex h-full flex-col items-center justify-center space-y-4">
+      <EditorPrefetch />
       <Image
         src="/empty.svg"
         alt="empty"

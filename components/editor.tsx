@@ -15,12 +15,12 @@ import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import { useTheme } from "next-themes";
 import { deleteFile, uploadFile } from "@/lib/storage";
-import { codeBlockOptions } from "@blocknote/code-block";
 import "@blocknote/core/style.css";
 import "@blocknote/mantine/style.css";
 
 interface EditorProps {
-  onChange: (value: string) => void;
+  /** Omitted on a read-only public page: there is nothing to save there. */
+  onChange?: (value: string) => void;
   initialContent?: string;
   editable?: boolean;
   editorFont?: string;
@@ -28,10 +28,30 @@ interface EditorProps {
   onEditorReady?: (editor: BlockNoteEditor) => void;
 }
 
+/**
+ * Shiki, the syntax highlighter behind code blocks, is ~112 kB decoded and is
+ * only needed once a code block is actually on screen or gets inserted. The
+ * code block spec takes a factory rather than a highlighter, so the schema is
+ * built without it: the first code block to render pulls the chunk, and every
+ * code block after that reuses the same promise. Language grammars were
+ * already lazy inside Shiki; this defers the engine itself.
+ */
+let highlighterPromise: ReturnType<
+  typeof import("@blocknote/code-block").codeBlockOptions.createHighlighter
+> | undefined;
+
+const createHighlighter = () => {
+  highlighterPromise ??= import("@blocknote/code-block").then(
+    ({ codeBlockOptions }) => codeBlockOptions.createHighlighter!(),
+  );
+
+  return highlighterPromise;
+};
+
 const schema = BlockNoteSchema.create().extend({
   blockSpecs: {
     codeBlock: createCodeBlockSpec({
-      ...codeBlockOptions,
+      createHighlighter,
       defaultLanguage: "typescript",
       supportedLanguages: {
         typescript: { name: "TypeScript", aliases: ["ts"] },
@@ -174,7 +194,7 @@ const Editor = ({
 
     getWords();
 
-    onChange(JSON.stringify(editor.document, null, 2));
+    onChange?.(JSON.stringify(editor.document, null, 2));
   };
 
   const handleCapture = (e: React.DragEvent) => {
