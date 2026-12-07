@@ -46,8 +46,9 @@ export const Menu = ({ documentId }: MenuProps) => {
   const isSmallText = !!document?.smallText;
 
   const onArchive = () => {
-    router.push("/documents");
-    const promise = archive({ id: documentId });
+    const promise = archive({ id: documentId }).then(() => {
+      router.push("/documents");
+    });
 
     toast.promise(promise, {
       loading: "Moving to trash...",

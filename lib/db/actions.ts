@@ -195,7 +195,7 @@ export async function restore(args: { id: string }): Promise<Document> {
   return toDocument(data as DocumentRow);
 }
 
-/** Convex `documents.remove`: delete this row only, never its children. */
+/** Convex `documents.remove`: delete the document and every descendant. */
 export async function remove(args: { id: string }): Promise<boolean> {
   args = parseArgs(idArgs, args);
   const { supabase, userId } = await requireUser();
@@ -210,10 +210,12 @@ export async function remove(args: { id: string }): Promise<boolean> {
   if (!existing) throw new Error("Document not found");
   if (existing.user_id !== userId) throw new Error("Not authorized");
 
+  const ids = [args.id, ...(await descendantIds(supabase, userId, args.id))];
+
   const { error } = await supabase
     .from("documents")
     .delete()
-    .eq("id", args.id)
+    .in("id", ids)
     .eq("user_id", userId);
 
   if (error) throw new Error(error.message);
