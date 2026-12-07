@@ -78,7 +78,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
             variant="outline"
             size="sm"
           >
-            <ImageIcon className="h-4 w-4" />
+            <ImageIcon className="size-4" />
             Change cover
           </Button>
           <Button
@@ -92,7 +92,7 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
               <Spinner size="sm" />
             ) : (
               <>
-                <X className="h-4 w-4" />
+                <X className="size-4" />
                 Remove
               </>
             )}
@@ -109,11 +109,11 @@ export const Cover = ({ url, preview }: CoverImageProps) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" alignOffset={7} sideOffset={5}>
               <DropdownMenuItem onClick={() => coverImage.onReplace(url)}>
-                <ImageIcon className="h-4 w-4" />
+                <ImageIcon className="size-4" />
                 Change cover
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onRemove} disabled={isRemoving}>
-                <X className="h-4 w-4" />
+                <X className="size-4" />
                 Remove
               </DropdownMenuItem>
             </DropdownMenuContent>

@@ -75,11 +75,11 @@ export const SearchCommand = () => {
                 onSelect={() => onSelect(document._id)}
               >
                 {document.icon ? (
-                  <p className="mr-2 text-[1.125rem] leading-0">
+                  <p className="mr-2 text-lg leading-0">
                     {document.icon}
                   </p>
                 ) : (
-                  <File className="mr-2 h-4 w-4" />
+                  <File className="mr-2 size-4" />
                 )}
                 <span>{document.title}</span>
               </CommandItem>

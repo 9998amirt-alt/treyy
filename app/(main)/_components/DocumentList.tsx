@@ -207,12 +207,12 @@ export const DocumentList = ({
 
   return (
     <div className="w-full">
-      {orderedDocuments.length === 0 && level !== 0 && (
+      {orderedDocuments.length === 0 && (
         <p
-          style={{ paddingLeft: level ? `${level * 12 + 25}px` : undefined }}
+          style={{ paddingLeft: `${level * 12 + 25}px` }}
           className="text-muted-foreground/80 py-1 text-sm font-medium"
         >
-          No pages inside
+          {level === 0 ? "No pages yet" : "No pages inside"}
         </p>
       )}
 

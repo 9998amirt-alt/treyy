@@ -54,7 +54,7 @@ export const Navbar = ({ isCollapsed, onResetWidth }: NavbarProps) => {
         {isCollapsed && (
           <ActionTooltip label="Open sidebar (Ctrl + \)">
             <button aria-label="Menu" onClick={onResetWidth}>
-              <MenuIcon className="text-muted-foreground h-6 w-6" />
+              <MenuIcon className="text-muted-foreground size-6" />
             </button>
           </ActionTooltip>
         )}
@@ -73,7 +73,7 @@ export const Navbar = ({ isCollapsed, onResetWidth }: NavbarProps) => {
                 <Star
                   className={cn(
                     "text-muted-foreground size-4.5",
-                    document.isFavorite && "fill-yellow-400 text-yellow-400",
+                    document.isFavorite && "fill-favorite text-favorite",
                   )}
                 />
               </Button>

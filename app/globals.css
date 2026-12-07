@@ -38,6 +38,7 @@
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --dark: oklch(23.929% 0.00003 271.152);
+  --favorite: oklch(0.795 0.184 86.047);
 }
 
 .dark {
@@ -73,10 +74,12 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --dark: oklch(23.929% 0.00003 271.152);
+  --favorite: oklch(0.795 0.184 86.047);
 }
 
 @theme inline {
   --color-dark: var(--dark);
+  --color-favorite: var(--favorite);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

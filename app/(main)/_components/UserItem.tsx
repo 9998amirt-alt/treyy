@@ -42,14 +42,14 @@ export const UserItem = ({ navDrawer }: { navDrawer?: boolean }) => {
               navDrawer ? "w-full" : "max-w-39",
             )}
           >
-            <Avatar className="h-5 w-5">
+            <Avatar className="size-5">
               <AvatarImage src={user?.avatarUrl ?? undefined} />
             </Avatar>
             <span className="line-clamp-1 text-start font-medium">
               {displayName}&apos;s Zotion
             </span>
           </div>
-          <ChevronsLeftRight className="text-muted-foreground ml-2 h-4 w-4 rotate-90" />
+          <ChevronsLeftRight className="text-muted-foreground ml-2 size-4 rotate-90" />
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent

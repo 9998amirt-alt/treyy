@@ -109,7 +109,7 @@ export const TrashBox = () => {
   return (
     <section className="text-sm">
       <div className="flex items-center gap-x-1 p-2">
-        <Search className="h-4 w-4" />
+        <Search className="size-4" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -123,9 +123,9 @@ export const TrashBox = () => {
               <ActionTooltip label="Empty trash">
                 <div
                   role="button"
-                  className="rounded-sm p-2 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                  className="rounded-sm p-2 hover:bg-accent"
                 >
-                  <Trash2 className="size-4 text-rose-500" />
+                  <Trash2 className="size-4 text-destructive" />
                 </div>
               </ActionTooltip>
             </div>
@@ -160,20 +160,20 @@ export const TrashBox = () => {
                 <ActionTooltip label="Restore page">
                   <button
                     onClick={(e) => onRestore(e, document._id)}
-                    className="rounded-sm p-2 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                    className="rounded-sm p-2 hover:bg-accent"
                     aria-label="Restore Document"
                   >
-                    <Undo className="text-muted-foreground h-4 w-4" />
+                    <Undo className="text-muted-foreground size-4" />
                   </button>
                 </ActionTooltip>
                 <ConfirmModal onConfirm={() => onRemove(document._id)}>
                   <div>
                     <ActionTooltip label="Delete forever">
                       <button
-                        className="rounded-sm p-2 hover:bg-neutral-200 dark:hover:bg-neutral-600"
+                        className="rounded-sm p-2 hover:bg-accent"
                         aria-label="Delete Permanently"
                       >
-                        <Trash className="text-muted-foreground h-4 w-4" />
+                        <Trash className="text-muted-foreground size-4" />
                       </button>
                     </ActionTooltip>
                   </div>

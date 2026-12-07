@@ -39,7 +39,7 @@ export const Banner = ({ documentId }: BannerProps) => {
   };
 
   return (
-    <div className="flex w-full items-center justify-center gap-x-2 bg-rose-500 p-2 text-center text-sm text-white">
+    <div className="flex w-full items-center justify-center gap-x-2 bg-destructive p-2 text-center text-sm text-white">
       <p>
         This page is in the <span className="font-bold">Trash.</span>
       </p>
@@ -47,7 +47,7 @@ export const Banner = ({ documentId }: BannerProps) => {
         size="sm"
         onClick={onRestore}
         variant="outline"
-        className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-rose-500"
+        className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-destructive"
       >
         Restore page
       </Button>
@@ -55,7 +55,7 @@ export const Banner = ({ documentId }: BannerProps) => {
         <Button
           size="sm"
           variant="outline"
-          className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-rose-500"
+          className="h-auto border-white bg-transparent p-1 px-2 font-normal text-white transition hover:bg-white hover:text-destructive"
         >
           Delete forever
         </Button>

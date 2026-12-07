@@ -38,7 +38,7 @@ export const Heading = () => {
         <Button asChild>
           <Link href="/documents">
             Enter Zotion
-            <ArrowRight className="ml-2 h-4 w-4" />
+            <ArrowRight className="ml-2 size-4" />
           </Link>
         </Button>
       )}
@@ -46,7 +46,7 @@ export const Heading = () => {
         <Button asChild>
           <Link href="/sign-up">
             Join Zotion
-            <ArrowRight className="ml-1 h-4 w-4" />
+            <ArrowRight className="ml-1 size-4" />
           </Link>
         </Button>
       )}

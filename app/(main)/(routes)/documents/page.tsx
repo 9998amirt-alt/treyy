@@ -47,7 +47,7 @@ const DocumentsPage = () => {
         Welcome to {user?.name ?? "your"}&apos;s Zotion
       </h2>
       <Button onClick={onCreate}>
-        <PlusCircle className="mr-2 h-4 w-4" />
+        <PlusCircle className="mr-2 size-4" />
         Create a note
       </Button>
     </div>

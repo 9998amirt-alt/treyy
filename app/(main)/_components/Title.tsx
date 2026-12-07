@@ -56,7 +56,7 @@ export const Title = ({ initialData }: TitleProps) => {
           onChange={onChange}
           onKeyDown={onKeyDown}
           value={title}
-          className="h-7 px-2 focus-visible:ring-transparent lg:min-w-120"
+          className="h-8 px-2 lg:min-w-120"
         />
       ) : (
         <Button
@@ -74,5 +74,5 @@ export const Title = ({ initialData }: TitleProps) => {
 };
 
 Title.Skeleton = function TitleSkeleton() {
-  return <Skeleton className="h-6 w-20 rounded-md" />;
+  return <Skeleton className="h-8 w-20" />;
 };

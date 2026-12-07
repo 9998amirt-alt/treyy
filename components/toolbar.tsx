@@ -103,7 +103,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
             variant="outline"
             size="icon"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </Button>
         </div>
       )}
@@ -126,7 +126,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
               variant="outline"
               size="sm"
             >
-              <Smile className="mr-2 h-4 w-4" />
+              <Smile className="mr-2 size-4" />
               Add icon
             </Button>
           </IconPicker>
@@ -138,7 +138,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
             variant="outline"
             size="sm"
           >
-            <ImageIcon className="mr-2 h-4 w-4" />
+            <ImageIcon className="mr-2 size-4" />
             Add Cover
           </Button>
         )}
@@ -157,7 +157,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
         style={{ fontFamily: fontFamilies[editorFont as EditorFont] }}
         className={cn(
           "w-full resize-none bg-transparent font-bold wrap-break-word outline-hidden",
-          "text-[#3F3F3F] placeholder:text-gray-300 disabled:cursor-default dark:text-[#CFCFCF]",
+          "text-foreground placeholder:text-muted-foreground disabled:cursor-default dark:text-foreground",
           !isEditing && "cursor-pointer",
           initialData.smallText ? "text-4xl" : "text-5xl",
         )}

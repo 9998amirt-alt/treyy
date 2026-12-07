@@ -15,14 +15,14 @@ export const Logo = () => {
         height={505.7}
         src="/logo.svg"
         alt="logo"
-        className="h-10 w-10 dark:hidden"
+        className="size-10 dark:hidden"
       />
       <Image
         width={485.44}
         height={505.7}
         src="/logo-dark.svg"
         alt="logo"
-        className="hidden h-10 w-10 dark:block"
+        className="hidden size-10 dark:block"
       />
       <span
         className={cn(

@@ -85,7 +85,7 @@ export const Menu = ({ documentId }: MenuProps) => {
       <ActionTooltip label="Page actions">
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="ghost" aria-label="Page actions">
-            <MoreHorizontal className="h-4 w-4" />
+            <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>
       </ActionTooltip>
@@ -115,15 +115,15 @@ export const Menu = ({ documentId }: MenuProps) => {
         />
         <DropdownMenuSeparator className="mx-1.5" />
         <DropdownMenuItem onClick={settings.onOpen}>
-          <Settings className="mr-2 h-4 w-4" />
+          <Settings className="mr-2 size-4" />
           Settings
         </DropdownMenuItem>
         <DropdownMenuItem onClick={onArchive}>
-          <Trash className="mr-2 h-4 w-4" />
+          <Trash className="mr-2 size-4" />
           Move to Trash
         </DropdownMenuItem>
         <DropdownMenuSeparator className="mx-1.5" />
-        <div className="text-muted-foreground/70 space-y-0.5 p-2 text-[.6875rem]">
+        <div className="text-muted-foreground/70 space-y-0.5 p-2 text-xs">
           <p>
             Word count: {words.wordCount}{" "}
             {words.wordCount === 1 ? "word" : "words"}
@@ -133,7 +133,7 @@ export const Menu = ({ documentId }: MenuProps) => {
             {document
               ? new Date(
                   document.updatedAt ?? document._creationTime,
-                ).toLocaleString("en-US", {
+                ).toLocaleString(undefined, {
                   month: "short",
                   day: "numeric",
                   year: "numeric",
@@ -146,7 +146,7 @@ export const Menu = ({ documentId }: MenuProps) => {
           <p>
             Created on{" "}
             {document
-              ? new Date(document._creationTime).toLocaleString("en-US", {
+              ? new Date(document._creationTime).toLocaleString(undefined, {
                   month: "short",
                   day: "numeric",
                   year: "numeric",
@@ -160,7 +160,7 @@ export const Menu = ({ documentId }: MenuProps) => {
 };
 
 Menu.Skeleton = function MenuSkeleton() {
-  return <Skeleton className="h-8 w-8" />;
+  return <Skeleton className="size-8" />;
 };
 
 const MenuToggleItem = ({
@@ -183,7 +183,7 @@ const MenuToggleItem = ({
   >
     <div className="flex items-center justify-between gap-1">
       <Icon
-        className={`mr-2 h-4 w-4 ${label === "Full width" ? "rotate-45" : " "}`}
+        className={`mr-2 size-4 ${label === "Full width" ? "rotate-45" : " "}`}
       />
       {label}
     </div>

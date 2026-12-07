@@ -73,7 +73,7 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
           side="right"
           align="center"
           sideOffset={-24}
-          className="bg-secondary w-75 rounded-tl-none rounded-bl-none border border-gray-300 pt-2 pr-0 pb-3 pl-2"
+          className="bg-secondary w-75 rounded-tl-none rounded-bl-none border border-border pt-2 pr-0 pb-3 pl-2"
           onMouseEnter={() => setIsDrawerOpen(true)}
           onMouseLeave={() => setIsDrawerOpen(false)}
         >
@@ -85,10 +85,10 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
                 role="button"
                 aria-label="Open full sidebar"
                 className={cn(
-                  "text-muted-foreground h-6 w-6 rounded-sm transition hover:bg-neutral-300 dark:hover:bg-neutral-600",
+                  "text-muted-foreground size-6 rounded-sm transition hover:bg-accent",
                 )}
               >
-                <ChevronsRight className="h-6 w-6" />
+                <ChevronsRight className="size-6" />
               </div>
             </ActionTooltip>
           </div>
@@ -117,7 +117,7 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
             <RecentList navDrawer />
             <FavoritesList navDrawer />
             <div>
-              <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-[13px] font-medium">
+              <p className="text-muted-foreground/60 flex items-center px-3 py-1 text-xs font-medium">
                 <Notebook className="mr-1 size-3 shrink-0" />
                 Notes
               </p>
