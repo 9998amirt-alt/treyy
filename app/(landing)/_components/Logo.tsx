@@ -2,9 +2,11 @@ import { Poppins } from "next/font/google";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 
+// Only the 600 cut is drawn: the wordmark is semibold, so the 400 file used to
+// download on every landing page and never render a glyph.
 const font = Poppins({
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["600"],
 });
 
 export const Logo = () => {
