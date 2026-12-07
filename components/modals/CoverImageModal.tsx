@@ -59,14 +59,16 @@ export const CoverImageModal = () => {
   }, [coverImage]);
 
   const onChange = useCallback(async (file?: File) => {
-    if (file) {
-      setIsSubmitting(true);
-      setFile(file);
+    if (!file) return;
 
-      const previousUrl = coverImage.url?.startsWith("http")
-        ? coverImage.url
-        : undefined;
+    setIsSubmitting(true);
+    setFile(file);
 
+    const previousUrl = coverImage.url?.startsWith("http")
+      ? coverImage.url
+      : undefined;
+
+    try {
       const res = await uploadFile(file);
 
       // Replace, don't leak: the old cover object goes once the new one is in.
@@ -80,6 +82,16 @@ export const CoverImageModal = () => {
       });
 
       onClose();
+    } catch (error) {
+      // Never leave the dialog spinning: report it and let them try again.
+      console.error("Cover upload failed:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not upload the cover image.",
+      );
+      setFile(undefined);
+      setIsSubmitting(false);
     }
   }, [coverImage.url, onClose, params.documentId, update]);
 
@@ -135,8 +147,12 @@ export const CoverImageModal = () => {
     onClose();
   };
 
+  // Nothing is rendered while it is closed: the modal is mounted on every
+  // page, and its markup ("Change Cover Image") should not sit in every DOM.
+  if (!coverImage.isOpen) return null;
+
   return (
-    <Dialog open={coverImage.isOpen} onOpenChange={coverImage.onClose}>
+    <Dialog open onOpenChange={coverImage.onClose}>
       <DialogTitle>
         <span className="sr-only">Change Cover Image</span>
       </DialogTitle>
