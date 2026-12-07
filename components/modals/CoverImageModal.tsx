@@ -11,7 +11,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCoverImage } from "@/hooks/useCoverImage";
 import { SingleImageDropzone } from "@/components/single-image-dropzone";
 import { useCallback, useEffect, useState } from "react";
-import { deleteFile, uploadFile } from "@/lib/storage";
+import { setDocumentCover } from "@/lib/db/storage-actions";
+import { notifyDbChange } from "@/lib/db/events";
+import { deleteFile } from "@/lib/storage";
 import { db } from "@/lib/db/client";
 import { useParams } from "next/navigation";
 import { Id } from "@/lib/db/types";
@@ -69,18 +71,13 @@ export const CoverImageModal = () => {
       : undefined;
 
     try {
-      const res = await uploadFile(file);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("documentId", String(params.documentId));
+      if (previousUrl) formData.append("previousUrl", previousUrl);
 
-      // Replace, don't leak: the old cover object goes once the new one is in.
-      if (previousUrl) {
-        await deleteFile(previousUrl).catch(() => undefined);
-      }
-
-      await update({
-        id: params.documentId as Id<"documents">,
-        coverImage: res.url,
-      });
-
+      await setDocumentCover(formData);
+      notifyDbChange();
       onClose();
     } catch (error) {
       // Never leave the dialog spinning: report it and let them try again.
@@ -93,7 +90,7 @@ export const CoverImageModal = () => {
       setFile(undefined);
       setIsSubmitting(false);
     }
-  }, [coverImage.url, onClose, params.documentId, update]);
+  }, [coverImage.url, onClose, params.documentId]);
 
   useEffect(() => {
     if (!coverImage.isOpen) return;
