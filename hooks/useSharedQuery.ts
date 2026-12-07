@@ -78,8 +78,18 @@ export function useSharedQuery<T>(
   key: string,
   fetcher: () => Promise<T>,
   reloadOn: DbChangeScope[] = ["all"],
+  initialData?: T,
 ): { data: T | undefined } {
   const store = getStore(key, fetcher, reloadOn);
+
+  // A value the server already read (a page that had to fetch the row to
+  // decide between rendering and a 404). Starting from it means the first
+  // paint is the real content, not a skeleton, and no duplicate round trip
+  // goes out to fetch the same row again.
+  if (initialData !== undefined && !store.started) {
+    store.data = initialData;
+    store.started = true;
+  }
 
   const data = useSyncExternalStore(
     (onChange) => {

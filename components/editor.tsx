@@ -20,7 +20,8 @@ import "@blocknote/core/style.css";
 import "@blocknote/mantine/style.css";
 
 interface EditorProps {
-  onChange: (value: string) => void;
+  /** Omitted on a read-only public page: there is nothing to save there. */
+  onChange?: (value: string) => void;
   initialContent?: string;
   editable?: boolean;
   editorFont?: string;
@@ -174,7 +175,7 @@ const Editor = ({
 
     getWords();
 
-    onChange(JSON.stringify(editor.document, null, 2));
+    onChange?.(JSON.stringify(editor.document, null, 2));
   };
 
   const handleCapture = (e: React.DragEvent) => {

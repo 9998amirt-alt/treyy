@@ -7,6 +7,7 @@ import {
   DocumentRow,
   UserSettings,
   toDocument,
+  toPublicDocument,
 } from "@/lib/db/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -271,20 +272,6 @@ export async function getSearch(): Promise<Document[]> {
 }
 
 /**
- * The projection a published page is read with. Owner-only fields (owner id,
- * favourite flag, parent link, open history) never reach a reader's browser.
- */
-function publicDocument(document: Document): Document {
-  return {
-    ...document,
-    userId: "",
-    parentDocument: null,
-    isFavorite: false,
-    lastOpenedAt: null,
-  };
-}
-
-/**
  * Convex `documents.getById`: a published, non-archived document is readable
  * by anyone, including signed-out visitors. Everything else needs the owner.
  */
@@ -312,7 +299,7 @@ export async function getById(args: { documentId: string }): Promise<Document | 
   if (user && row.user_id === user.id) return document;
 
   if (row.is_published && !row.is_archived) {
-    return publicDocument(document);
+    return toPublicDocument(document);
   }
 
   if (!user) throw new Error("Not authenticated");

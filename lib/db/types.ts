@@ -58,6 +58,20 @@ export type DocumentRow = {
 export const DOCUMENT_COLUMNS =
   "id, user_id, title, parent_document, content, cover_image, icon, is_published, is_archived, is_favorite, sort_order, editor_font, full_width, small_text, show_toc, last_opened_at, updated_at, created_at";
 
+/**
+ * The projection a published page is read with. Owner-only fields (owner id,
+ * favourite flag, parent link, open history) never reach a reader's browser.
+ */
+export function toPublicDocument(document: Document): Document {
+  return {
+    ...document,
+    userId: "",
+    parentDocument: null,
+    isFavorite: false,
+    lastOpenedAt: null,
+  };
+}
+
 export function toDocument(row: DocumentRow): Document {
   return {
     _id: row.id,
