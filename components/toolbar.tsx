@@ -99,7 +99,8 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
           </IconPicker>
           <Button
             onClick={onRemoveIcon}
-            className="text-muted-foreground dark:bg-dark dark:hover:bg-dark/80 rounded-full text-xs opacity-0 transition group-hover/icon:opacity-100"
+            aria-label="Remove icon"
+            className="text-muted-foreground dark:bg-dark dark:hover:bg-dark/80 rounded-full text-xs opacity-100 transition group-hover/icon:opacity-100 md:opacity-0"
             variant="outline"
             size="icon"
           >
@@ -118,7 +119,7 @@ export const Toolbar = ({ initialData, preview, editorFont }: ToolbarProps) => {
           {initialData.icon}
         </p>
       )}
-      <div className="flex items-center gap-x-1 py-2 group-hover:opacity-100 md:opacity-0">
+      <div className="flex items-center gap-x-1 py-2 opacity-100 md:opacity-0 md:group-hover:opacity-100">
         {!initialData.icon && !preview && (
           <IconPicker asChild onChange={onIconSelect}>
             <Button

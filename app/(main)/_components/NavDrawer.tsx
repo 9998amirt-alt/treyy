@@ -63,11 +63,14 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
     <div>
       <Popover open={open}>
         <PopoverTrigger asChild>
-          <span
+          <button
+            type="button"
+            aria-label="Open navigation"
             onMouseEnter={() => setIsEdgeHovered(true)}
             onMouseLeave={() => setTimeout(() => setIsEdgeHovered(false), 500)}
+            onClick={() => setIsDrawerOpen((open) => !open)}
             className="absolute top-0 left-0 z-200 h-full w-3.5"
-          ></span>
+          ></button>
         </PopoverTrigger>
         <PopoverContent
           side="right"
@@ -80,16 +83,16 @@ const NavDrawer = ({ resetWidth, isMobile }: NavDrawerProps) => {
           <div className="relative flex items-center justify-between gap-4 px-2">
             <UserItem navDrawer />
             <ActionTooltip label="Lock sidebar open (Ctrl + \)">
-              <div
+              <button
+                type="button"
                 onClick={resetWidth}
-                role="button"
                 aria-label="Open full sidebar"
                 className={cn(
                   "text-muted-foreground h-6 w-6 rounded-sm transition hover:bg-neutral-300 dark:hover:bg-neutral-600",
                 )}
               >
                 <ChevronsRight className="h-6 w-6" />
-              </div>
+              </button>
             </ActionTooltip>
           </div>
           <div className="flex items-center justify-between gap-2 px-2 pb-2">

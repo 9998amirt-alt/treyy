@@ -79,7 +79,7 @@ const Navigation = () => {
           navbarRef.current.style.removeProperty("width");
           navbarRef.current.style.setProperty(
             "width",
-            isMobile ? "0" : "calc(100%-240px)",
+            isMobile ? "0" : "calc(100% - 240px)",
           );
           navbarRef.current.style.setProperty(
             "left",
@@ -236,9 +236,9 @@ const Navigation = () => {
         )}
       >
         <ActionTooltip label="Close sidebar (Ctrl + \)">
-          <div
+          <button
+            type="button"
             onClick={collapse}
-            role="button"
             aria-label="Close sidebar"
             className={cn(
               "text-muted-foreground absolute top-3 right-2 h-6 w-6 rounded-sm opacity-0 transition group-hover/sidebar:opacity-100 hover:bg-neutral-300 dark:hover:bg-neutral-600",
@@ -246,7 +246,7 @@ const Navigation = () => {
             )}
           >
             <ChevronsLeft className="h-6 w-6" />
-          </div>
+          </button>
         </ActionTooltip>
         <div>
           <UserItem />
@@ -301,7 +301,7 @@ const Navigation = () => {
         onMouseEnter={() => setIsNavbarHovered(true)}
         onMouseLeave={() => setIsNavbarHovered(false)}
         className={cn(
-          "absolute top-0 left-60 z-40 w-[calc(100%-240px)]",
+          "absolute top-0 left-60 z-40 w-[calc(100%_-_240px)]",
           !isResizing && "transition-all duration-300 ease-in-out",
           isMobile && "left-0 w-full",
         )}
@@ -319,7 +319,12 @@ const Navigation = () => {
           >
             {isCollapsed && (
               <ActionTooltip label="Open sidebar (Ctrl + \)">
-                <button onClick={resetWidth}>
+                <button
+                  type="button"
+                  onClick={resetWidth}
+                  aria-label="Open sidebar"
+                  className="flex size-11 items-center justify-center"
+                >
                   <MenuIcon className="text-muted-foreground h-6 w-6" />
                 </button>
               </ActionTooltip>

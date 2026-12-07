@@ -58,9 +58,11 @@ export const SettingsModal = () => {
               {FONTS.map((option) => (
                 <button
                   key={option.value}
+                  type="button"
                   onClick={() => setEditorFont(option.value)}
+                  aria-pressed={editorFont === option.value}
                   className={cn(
-                    "hover:bg-primary/5 flex flex-1 flex-col items-center gap-1 rounded-md border px-3 py-2 text-sm transition",
+                    "hover:bg-primary/5 focus-visible:ring-primary flex min-h-11 flex-1 flex-col items-center gap-1 rounded-md border px-3 py-2 text-sm transition focus-visible:ring-2 focus-visible:outline-none",
                     editorFont === option.value && "ring-primary ring",
                   )}
                 >
