@@ -3,27 +3,15 @@
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { db } from "@/lib/db/client";
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
+import { useCreateDocument } from "@/hooks/useCreateDocument";
 
 const DocumentsPage = () => {
   const { user } = useSupabaseUser();
-  const router = useRouter();
-  const create = db.documents.create;
-
-  const onCreate = () => {
-    const promise = create({ title: "Untitled" }).then((documentId) =>
-      router.push(`/documents/${documentId}`),
-    );
-
-    toast.promise(promise, {
-      loading: "Creating a new note....",
-      success: "New note created!",
-      error: "Failed to create a new note.",
-    });
-  };
+  const onCreate = useCreateDocument({
+    success: "New note created!",
+    error: "Failed to create a new note.",
+  });
 
   return (
     <div className="flex h-full flex-col items-center justify-center space-y-4">

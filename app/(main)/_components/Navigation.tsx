@@ -8,15 +8,13 @@ import React, {
   useState,
 } from "react";
 import { useMediaQuery } from "usehooks-ts";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import { db } from "@/lib/db/client";
 import { DocumentList } from "./DocumentList";
 import { Item } from "./Item";
 import { UserItem } from "./UserItem";
 
-import { toast } from "sonner";
 import {
   ChevronsLeft,
   MenuIcon,
@@ -40,12 +38,12 @@ import { ScrollableList } from "@/components/scrollable-list";
 import { FavoritesList } from "./FavoritesList";
 import { ActionTooltip } from "@/components/action-tooltip";
 import { useFocusMode } from "@/hooks/useFocusMode";
+import { useCreateDocument } from "@/hooks/useCreateDocument";
 import NavDrawer from "./NavDrawer";
 import RecentList from "./RecentList";
 
 const Navigation = () => {
   const params = useParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -57,7 +55,7 @@ const Navigation = () => {
   const { focusMode, setFocusMode } = useFocusMode();
   const prevFocusMode = useRef(focusMode);
 
-  const create = db.documents.create;
+  const handleCreate = useCreateDocument();
 
   const isResizingRef = useRef(false);
   const sidebarRef = useRef<ComponentRef<"aside">>(null);
@@ -213,17 +211,7 @@ const Navigation = () => {
     document.removeEventListener("mouseup", handleMouseUp);
   };
 
-  const handleCreate = () => {
-    const promise = create({ title: "Untitled" }).then((documentId) =>
-      router.push(`/documents/${documentId}`),
-    );
 
-    toast.promise(promise, {
-      loading: "Creating a new note....",
-      success: "New note created.",
-      error: "Failed to create a note.",
-    });
-  };
 
   return (
     <>
